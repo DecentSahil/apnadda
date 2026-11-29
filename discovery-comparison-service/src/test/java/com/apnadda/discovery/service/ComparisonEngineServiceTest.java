@@ -142,4 +142,29 @@ class ComparisonEngineServiceTest {
         assertEquals(1, result.getTotalEligibleOffers());
         assertEquals(101L, result.getOffers().get(0).getShopId());
     }
+
+    @Test
+    void compareOffers_FiltersBySelectedVariantId() {
+        ProductVariantDto variant500 = ProductVariantDto.builder()
+                .id(74L).label("500 gm").packageSize(BigDecimal.valueOf(500)).unit("gm").active(true).build();
+        ProductVariantDto variant1Kg = ProductVariantDto.builder()
+                .id(13L).label("1 kg").packageSize(BigDecimal.valueOf(1)).unit("kg").active(true).build();
+        canonicalAtta.setVariants(Arrays.asList(variant500, variant1Kg));
+
+        listingA.setVariantId(74L);
+        listingB.setVariantId(13L);
+
+        when(catalogClient.getProductById(10L)).thenReturn(ApiResponse.success(canonicalAtta));
+        when(inventoryClient.getProductListings(10L)).thenReturn(ApiResponse.success(Arrays.asList(listingA, listingB)));
+        when(sellerClient.getShops(any(), any(), any(), any(), any())).thenReturn(ApiResponse.success(Arrays.asList(shopA, shopB)));
+
+        PriceComparisonResultDto result = comparisonService.compareOffers(
+                10L, 74L, 28.6139, 77.2090, "110001", 10.0, "LOWEST_PRICE"
+        );
+
+        assertNotNull(result);
+        assertEquals(1, result.getTotalEligibleOffers());
+        assertEquals(74L, result.getOffers().get(0).getVariantId());
+        assertEquals(101L, result.getOffers().get(0).getShopId());
+    }
 }

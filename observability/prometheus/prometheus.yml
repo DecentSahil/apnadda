@@ -1,0 +1,26 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["prometheus:9090"]
+
+  - job_name: apnadda-microservices
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets:
+          - service-registry:8761
+          - api-gateway:8080
+          - auth-service:8081
+          - user-service:8082
+          - seller-service:8083
+          - catalog-service:8084
+          - inventory-service:8085
+          - discovery-comparison-service:8086
+          - cart-service:8087
+          - order-service:8088
+          - payment-service:8089
+          - notification-service:8090
+          - admin-service:8091

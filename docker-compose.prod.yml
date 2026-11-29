@@ -1,0 +1,44 @@
+services:
+  service-registry:
+    image: ghcr.io/${GHCR_OWNER:-decensahil}/apnadda-service-registry:${IMAGE_TAG:-latest}
+
+  api-gateway:
+    image: ghcr.io/${GHCR_OWNER:-decensahil}/apnadda-api-gateway:${IMAGE_TAG:-latest}
+
+  auth-service:
+    image: ghcr.io/${GHCR_OWNER:-decensahil}/apnadda-auth-service:${IMAGE_TAG:-latest}
+
+  user-service:
+    image: ghcr.io/${GHCR_OWNER:-decensahil}/apnadda-user-service:${IMAGE_TAG:-latest}
+
+  seller-service:
+    image: ghcr.io/${GHCR_OWNER:-decensahil}/apnadda-seller-service:${IMAGE_TAG:-latest}
+
+  catalog-service:
+    image: ghcr.io/${GHCR_OWNER:-decensahil}/apnadda-catalog-service:${IMAGE_TAG:-latest}
+
+  inventory-service:
+    image: ghcr.io/${GHCR_OWNER:-decensahil}/apnadda-inventory-service:${IMAGE_TAG:-latest}
+
+  discovery-comparison-service:
+    image: ghcr.io/${GHCR_OWNER:-decensahil}/apnadda-discovery-comparison-service:${IMAGE_TAG:-latest}
+
+  cart-service:
+    image: ghcr.io/${GHCR_OWNER:-decensahil}/apnadda-cart-service:${IMAGE_TAG:-latest}
+
+  order-service:
+    image: ghcr.io/${GHCR_OWNER:-decensahil}/apnadda-order-service:${IMAGE_TAG:-latest}
+
+  payment-service:
+    image: ghcr.io/${GHCR_OWNER:-decensahil}/apnadda-payment-service:${IMAGE_TAG:-latest}
+
+  notification-service:
+    image: ghcr.io/${GHCR_OWNER:-decensahil}/apnadda-notification-service:${IMAGE_TAG:-latest}
+
+  admin-service:
+    image: ghcr.io/${GHCR_OWNER:-decensahil}/apnadda-admin-service:${IMAGE_TAG:-latest}
+
+  frontend:
+    image: ghcr.io/${GHCR_OWNER:-decensahil}/apnadda-frontend:${IMAGE_TAG:-latest}
+    ports:
+      - "80:80"
