@@ -1,0 +1,33 @@
+FROM maven:3.9-eclipse-temurin-21-alpine AS build
+WORKDIR /workspace
+ARG SERVICE_NAME
+
+COPY pom.xml .
+COPY common-library/pom.xml common-library/
+COPY service-registry/pom.xml service-registry/
+COPY api-gateway/pom.xml api-gateway/
+COPY auth-service/pom.xml auth-service/
+COPY user-service/pom.xml user-service/
+COPY seller-service/pom.xml seller-service/
+COPY catalog-service/pom.xml catalog-service/
+COPY inventory-service/pom.xml inventory-service/
+COPY discovery-comparison-service/pom.xml discovery-comparison-service/
+COPY cart-service/pom.xml cart-service/
+COPY order-service/pom.xml order-service/
+COPY payment-service/pom.xml payment-service/
+COPY notification-service/pom.xml notification-service/
+COPY admin-service/pom.xml admin-service/
+
+RUN --mount=type=cache,target=/root/.m2 mvn -B dependency:go-offline -pl ${SERVICE_NAME} -am || true
+
+COPY common-library/src common-library/src
+COPY ${SERVICE_NAME}/src ${SERVICE_NAME}/src
+
+RUN --mount=type=cache,target=/root/.m2 mvn -B package -DskipTests -pl ${SERVICE_NAME} -am
+
+FROM eclipse-temurin:21-jre-alpine
+WORKDIR /app
+ARG SERVICE_NAME
+COPY --from=build /workspace/${SERVICE_NAME}/target/*.jar app.jar
+ENV JAVA_OPTS="-Xms128m -Xmx256m"
+ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar app.jar"]

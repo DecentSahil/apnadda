@@ -1,0 +1,30 @@
+server:
+  port: 8086
+
+spring:
+  application:
+    name: discovery-comparison-service
+
+eureka:
+  instance:
+    prefer-ip-address: true
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka/}
+
+services:
+  catalog:
+    url: ${CATALOG_SERVICE_URL:http://localhost:8084}
+  seller:
+    url: ${SELLER_SERVICE_URL:http://localhost:8083}
+  inventory:
+    url: ${INVENTORY_SERVICE_URL:http://localhost:8085}
+
+jwt:
+  secret: ${JWT_SECRET:apnaddaSuperSecretJwtSigningKeyMustBeAtLeast256BitsLongForHmacSha256Security123456}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

@@ -1,0 +1,66 @@
+-- ==============================================================================
+-- 04_catalog.sql - Database: apnadda_catalog
+-- ==============================================================================
+INSERT INTO categories (id, name, description, icon_url) VALUES
+(1, 'Atta, Flours & Sooji', 'Fresh grains and whole flours', 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=200'),
+(2, 'Rice, Dals & Pulses', 'Basmati rice, toor dal, moong, and chana', 'https://images.unsplash.com/photo-1586201375761-83865001e31c?w=200'),
+(3, 'Edible Oils & Ghee', 'Pure cooking oils, mustard, and ghee', 'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?w=200'),
+(4, 'Dairy & Eggs', 'Milk, butter, paneer, and farm fresh eggs', 'https://images.unsplash.com/photo-1550583724-b2692b85b150?w=200'),
+(5, 'Snacks & Beverages', 'Biscuits, tea, coffee, and instant noodles', 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?w=200'),
+(6, 'Cleaning & Household', 'Detergents, soaps, and home care', 'https://images.unsplash.com/photo-1583947215259-38e31be8751f?w=200'),
+(7, 'Spices, Salt & Sugar', 'Authentic whole spices, masalas, and sweeteners', 'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?w=200'),
+(8, 'Personal Care & Hygiene', 'Soaps, toothpastes, shampoos, and skin care', 'https://images.unsplash.com/photo-1607006314605-fac4c5208f51?w=200')
+ON CONFLICT (id) DO UPDATE SET
+    name = EXCLUDED.name,
+    description = EXCLUDED.description,
+    icon_url = EXCLUDED.icon_url;
+
+SELECT setval('categories_id_seq', (SELECT GREATEST(MAX(id), 10) FROM categories));
+
+INSERT INTO canonical_products (id, name, brand, category, subcategory, description, unit, package_size, barcode, image_url, is_active, created_at, updated_at) VALUES
+(1, 'Aashirvaad Superior MP Sharbati Atta 5 kg', 'Aashirvaad', 'Atta, Flours & Sooji', 'Atta', '100% pure whole wheat grain flour made with heavy MP Sharbati wheat grains.', 'kg', 5.0, '8901725121228', 'https://images.openfoodfacts.org/images/products/890/172/512/1228/front_en.17.400.jpg', true, NOW(), NOW()),
+(2, 'Aashirvaad Superior MP Atta 10 kg', 'Aashirvaad', 'Atta, Flours & Sooji', 'Atta', 'Wholesome goodness of stone-ground whole wheat flour for naturally soft, fluffy rotis.', 'kg', 10.0, '8901030381023', 'https://images.openfoodfacts.org/images/products/890/172/512/1747/front_en.4.400.jpg', true, NOW(), NOW()),
+(3, 'Fortune Chakki Fresh Atta 5 kg', 'Fortune', 'Atta, Flours & Sooji', 'Atta', 'Traditional chakki ground wheat flour rich in dietary fiber and nutrients.', 'kg', 5.0, '8906007289085', 'https://images.openfoodfacts.org/images/products/890/600/728/9085/front_en.8.400.jpg', true, NOW(), NOW()),
+(4, 'Rajdhani Sooji / Semolina 500 g', 'Rajdhani', 'Atta, Flours & Sooji', 'Sooji & Rava', 'Granulated wheat semolina ideal for crispy halwa, upma, and idli batter.', 'gm', 500.0, '8906010070129', 'https://images.openfoodfacts.org/images/products/890/600/234/0279/front_en.3.400.jpg', true, NOW(), NOW()),
+(5, 'Rajdhani Besan / Gram Flour 500 g', 'Rajdhani', 'Atta, Flours & Sooji', 'Besan', 'Finely ground chana dal flour perfect for pakodas, laddoos, and dhokla.', 'gm', 500.0, '8906010070297', '/api/v1/catalog/images/7e0f80a9-4d68-40fa-9728-924321c681c1.jpg', true, NOW(), NOW()),
+(6, 'India Gate Basmati Rice Feast Rozzana 5 kg', 'India Gate', 'Rice, Dals & Pulses', 'Basmati Rice', 'Aged long-grain aromatic basmati rice for daily family meals.', 'kg', 5.0, '8901463001017', '/api/v1/catalog/images/5760e989-c717-4741-9178-2a0deda0ea4c.jpg', true, NOW(), NOW()),
+(7, 'Daawat Rozana Super Basmati Rice 5 kg', 'Daawat', 'Rice, Dals & Pulses', 'Basmati Rice', 'Fluffy non-sticky basmati grains with natural aroma, aged to perfection.', 'kg', 5.0, '8901537001058', '/api/v1/catalog/images/9cc73f6f-ff4e-4f77-9312-c92fdd57ed9e.jpg', true, NOW(), NOW()),
+(8, 'Tata Sampann Unpolished Toor Dal 1 kg', 'Tata Sampann', 'Rice, Dals & Pulses', 'Dals & Pulses', 'Unpolished arhar/toor dal that retains its natural protein and wholesome taste.', 'kg', 1.0, '8904043926216', 'https://images.openfoodfacts.org/images/products/890/404/392/6216/front_en.5.400.jpg', true, NOW(), NOW()),
+(9, 'Tata Sampann Unpolished Moong Dal Split 1 kg', 'Tata Sampann', 'Rice, Dals & Pulses', 'Dals & Pulses', 'High-protein split yellow moong dal processed without artificial polishing or colors.', 'kg', 1.0, '8904043924180', '/api/v1/catalog/images/1f77fe32-17b5-4414-a6e7-9ae87caba87c.jpg', true, NOW(), NOW()),
+(10, 'Tata Sampann Unpolished Chana Dal 1 kg', 'Tata Sampann', 'Rice, Dals & Pulses', 'Dals & Pulses', 'Cleaned, natural unpolished chana dal rich in taste and essential dietary minerals.', 'kg', 1.0, '8904043924258', '/api/v1/catalog/images/9ebef552-84c6-44ef-afbb-32682f352d81.jpg', true, NOW(), NOW()),
+(11, 'Fortune Sunlite Refined Sunflower Oil 1 L', 'Fortune', 'Edible Oils & Ghee', 'Sunflower Oil', 'Light and clear cooking oil fortified with Vitamin A and Vitamin D.', 'ltr', 1.0, '8906007281014', 'https://images.openfoodfacts.org/images/products/890/600/728/0693/front_en.5.400.jpg', true, NOW(), NOW()),
+(12, 'Fortune Kachi Ghani Pure Mustard Oil 1 L', 'Fortune', 'Edible Oils & Ghee', 'Mustard Oil', 'Cold-pressed authentic mustard oil with strong pungency and deep golden color.', 'ltr', 1.0, '8906007284158', 'https://images.openfoodfacts.org/images/products/890/600/728/0969/front_en.32.400.jpg', true, NOW(), NOW()),
+(13, 'Saffola Gold Pro Healthy Lifestyle Edible Oil 1 L', 'Saffola', 'Edible Oils & Ghee', 'Blended Oil', 'Multi-source blended edible oil with natural antioxidants and LOSORB technology.', 'ltr', 1.0, '8901088001015', '/api/v1/catalog/images/e3ab5d8c-f8d7-41f6-a9f7-24e8bdf30ef7.jpg', true, NOW(), NOW()),
+(14, 'Amul Pure Ghee 1 L Pouch', 'Amul', 'Edible Oils & Ghee', 'Ghee', 'Rich granular cow milk clarified butter with traditional Indian aroma.', 'ltr', 1.0, '8901262020015', 'https://images.openfoodfacts.org/images/products/890/126/202/0015/front_en.17.400.jpg', true, NOW(), NOW()),
+(15, 'Mother Dairy Pure Ghee 1 L Carton', 'Mother Dairy', 'Edible Oils & Ghee', 'Ghee', 'Pure desi ghee made from fresh cream, ideal for cooking and religious rituals.', 'ltr', 1.0, '8901648001016', 'https://images.openfoodfacts.org/images/products/890/164/809/4746/front_en.4.400.jpg', true, NOW(), NOW()),
+(16, 'Amul Salted Butter 500 g', 'Amul', 'Dairy & Eggs', 'Butter', 'Utterly butterly delicious pasteurized salted table butter from pure fresh milk fat.', 'gm', 500.0, '8901262010057', '/api/v1/catalog/images/0e939cfb-d6cb-4449-be98-b22f1a2e9c39.jpg', true, NOW(), NOW()),
+(17, 'Amul Taaza Homogenised Toned Milk 1 L', 'Amul', 'Dairy & Eggs', 'Milk', 'Long shelf-life UHT treated toned milk, ready to drink without boiling.', 'ltr', 1.0, '8901262260091', 'https://images.openfoodfacts.org/images/products/890/126/226/0091/front_en.9.400.jpg', true, NOW(), NOW()),
+(18, 'Amul Gold Full Cream Milk 1 L', 'Amul', 'Dairy & Eggs', 'Milk', 'Rich full cream pasteurized UHT milk with 6% fat content.', 'ltr', 1.0, '8901262010118', 'https://images.openfoodfacts.org/images/products/890/126/226/0107/front_en.3.400.jpg', true, NOW(), NOW()),
+(19, 'Amul Fresh Malai Paneer 200 g', 'Amul', 'Dairy & Eggs', 'Paneer', 'Soft and spongy cottage cheese cubes made from fresh cow and buffalo milk.', 'gm', 200.0, '8901262010200', 'https://images.openfoodfacts.org/images/products/890/126/218/0115/front_en.6.400.jpg', true, NOW(), NOW()),
+(20, 'Mother Dairy Classic Dahi 400 g Cup', 'Mother Dairy', 'Dairy & Eggs', 'Curd & Yogurt', 'Thick and creamy traditional Indian curd cultured from pure pasteurized milk.', 'gm', 400.0, '8901648002013', 'https://images.openfoodfacts.org/images/products/890/126/220/2220/front_en.7.400.jpg', true, NOW(), NOW()),
+(21, 'Amul Processed Cheese Cubes 200 g', 'Amul', 'Dairy & Eggs', 'Cheese', 'Convenient individually wrapped cheese cubes, wholesome and creamy snack.', 'gm', 200.0, '8901262010309', '/api/v1/catalog/images/d292947d-3110-450a-b0a6-8bca43ecaae1.jpg', true, NOW(), NOW()),
+(22, 'Maggi 2-Minute Masala Instant Noodles 420 g (Pack of 6)', 'Nestle Maggi', 'Snacks & Beverages', 'Instant Noodles', 'Favorite 2-minute instant noodles with the iconic tastemaker spice mix.', 'gm', 420.0, '8901058900194', 'https://images.openfoodfacts.org/images/products/890/105/890/0194/front_fr.9.400.jpg', true, NOW(), NOW()),
+(23, 'Parle-G Original Glucose Biscuits 800 g', 'Parle', 'Snacks & Beverages', 'Biscuits', 'India’s favorite sweet glucose biscuit packed with milk and wheat energy.', 'gm', 800.0, '8901719101038', 'https://images.openfoodfacts.org/images/products/890/171/910/1038/front_en.20.400.jpg', true, NOW(), NOW()),
+(24, 'Britannia Good Day Cashew Cookies 600 g', 'Britannia', 'Snacks & Beverages', 'Cookies', 'Rich buttery cookies loaded with real roasted cashew nuts.', 'gm', 600.0, '8901063012015', 'https://images.openfoodfacts.org/images/products/890/106/309/3638/front_en.7.400.jpg', true, NOW(), NOW()),
+(25, 'Tata Tea Gold 500 g', 'Tata Tea', 'Snacks & Beverages', 'Tea', 'Exquisite blend of Assam CTC teas with gently rolled long aromatic leaves.', 'gm', 500.0, '8901030700018', 'https://images.openfoodfacts.org/images/products/890/105/200/5062/front_en.3.400.jpg', true, NOW(), NOW()),
+(26, 'Nescafe Classic Instant Coffee 100 g Jar', 'Nescafe', 'Snacks & Beverages', 'Coffee', '100% pure instant coffee crafted from specially chosen Robusta beans.', 'gm', 100.0, '8901058001018', 'https://images.openfoodfacts.org/images/products/611/101/890/3185/front_ar.19.400.jpg', true, NOW(), NOW()),
+(27, 'Haldirams Nagpur Bhujia Sev 400 g', 'Haldirams', 'Snacks & Beverages', 'Namkeen', 'Spicy crispy moth bean and chickpea sev with mild cloves and black pepper seasoning.', 'gm', 400.0, '8904004401011', 'https://images.openfoodfacts.org/images/products/890/400/440/1011/front_en.5.400.jpg', true, NOW(), NOW()),
+(28, 'Tata Salt Vacuum Evaporated Iodised Salt 1 kg', 'Tata Salt', 'Snacks & Beverages', 'Salt', 'Desh ka namak: 100% vacuum evaporated iodized table salt.', 'kg', 1.0, '8904043901015', 'https://images.openfoodfacts.org/images/products/890/404/390/1015/front_en.34.400.jpg', true, NOW(), NOW()),
+(29, 'Surf Excel Quick Wash Detergent Powder 2 kg', 'Surf Excel', 'Cleaning & Household', 'Laundry Detergent', 'Advanced formulation with stain-lifter technology that dissolves easily in water.', 'kg', 2.0, '8909106007055', 'https://images.openfoodfacts.org/images/products/890/910/601/5081/front_en.3.400.jpg', true, NOW(), NOW()),
+(30, 'Ariel Matic Front Load Detergent Powder 2 kg', 'Ariel', 'Cleaning & Household', 'Laundry Detergent', 'Specially engineered for fully automatic washing machines for brilliant stain removal.', 'kg', 2.0, '8901030591017', 'https://images.openfoodfacts.org/images/products/498/717/616/2762/front_en.3.400.jpg', true, NOW(), NOW()),
+(31, 'Vim Lemon Dishwash Liquid Gel 750 ml', 'Vim', 'Cleaning & Household', 'Dishwashing', 'Powerful degreaser gel infused with pure lemon extract that leaves utensils sparkling.', 'ml', 750.0, '8901030601014', '/api/v1/catalog/images/4ad8cf9b-8120-400d-8800-498e8bda43c0.jpg', true, NOW(), NOW()),
+(32, 'Harpic Disinfectant Toilet Cleaner Original 1 L', 'Harpic', 'Cleaning & Household', 'Toilet Cleaner', 'Thick disinfectant liquid formula that kills 99.9% germs and removes tough yellow limescale.', 'ltr', 1.0, '8901396173502', 'https://images.openfoodfacts.org/images/products/890/139/617/3502/front_en.3.400.jpg', true, NOW(), NOW()),
+(33, 'Lizol Disinfectant Surface Floor Cleaner Citrus 1 L', 'Lizol', 'Cleaning & Household', 'Floor Cleaner', 'Kills 99.9% germs and gives 10x better cleaning than standard phenyls with fresh citrus scent.', 'ltr', 1.0, '8901396139003', '/api/v1/catalog/images/39d508b2-dd27-4b0a-955b-669b40e5feaa.jpg', true, NOW(), NOW()),
+(34, 'Dettol Original Germ Protection Bathing Soap (125 g, Pack of 4)', 'Dettol', 'Cleaning & Household', 'Bathing Soap', 'Dermatologically tested antibacterial bathing soap for comprehensive family skin hygiene.', 'gm', 500.0, '8901396389859', 'https://images.openfoodfacts.org/images/products/890/139/638/9859/front_en.3.400.jpg', true, NOW(), NOW()),
+(35, 'Colgate Total Advanced Health Toothpaste 240 g', 'Colgate', 'Cleaning & Household', 'Oral Care', '12-hour antibacterial shield protecting against cavities, plaque, and enamel erosion.', 'gm', 240.0, '8901314001011', 'https://images.openbeautyfacts.org/images/products/871/895/168/4843/front_el.3.400.jpg', true, NOW(), NOW()),
+(36, 'Head & Shoulders Anti-Dandruff Shampoo Smooth & Silky 340 ml', 'Head & Shoulders', 'Cleaning & Household', 'Hair Care', 'Clinically proven pyrithione zinc formula for up to 100% flake-free smooth hair.', 'ml', 340.0, '8901030801016', 'https://images.openfoodfacts.org/images/products/800/184/105/4988/front_en.8.400.jpg', true, NOW(), NOW())
+ON CONFLICT (id) DO UPDATE SET
+    name = EXCLUDED.name,
+    brand = EXCLUDED.brand,
+    category = EXCLUDED.category,
+    subcategory = EXCLUDED.subcategory,
+    description = EXCLUDED.description,
+    barcode = EXCLUDED.barcode,
+    image_url = EXCLUDED.image_url;
+
+SELECT setval('canonical_products_id_seq', (SELECT GREATEST(MAX(id), 100) FROM canonical_products));

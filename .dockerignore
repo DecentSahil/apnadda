@@ -1,0 +1,13 @@
+.git
+.idea
+.vscode
+.mvn
+docs
+scripts
+uploads
+frontend
+**/target
+*.log
+*.iml
+.env
+docker-compose.override.yml
