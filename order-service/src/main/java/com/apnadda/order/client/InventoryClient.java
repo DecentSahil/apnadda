@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 
-@FeignClient(name = "inventory-service", url = "${services.inventory.url:http://localhost:8085}")
+@FeignClient(name = "inventory-service", url = "${services.inventory.url:http://localhost:8085}", fallbackFactory = InventoryClientFallbackFactory.class)
 public interface InventoryClient {
 
     @PostMapping("/api/v1/inventory/listings/{id}/reserve")

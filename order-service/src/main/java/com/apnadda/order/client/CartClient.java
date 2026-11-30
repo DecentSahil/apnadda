@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 
-@FeignClient(name = "cart-service", url = "${services.cart.url:http://localhost:8087}")
+@FeignClient(name = "cart-service", url = "${services.cart.url:http://localhost:8087}", fallbackFactory = CartClientFallbackFactory.class)
 public interface CartClient {
 
     @GetMapping("/api/v1/cart")

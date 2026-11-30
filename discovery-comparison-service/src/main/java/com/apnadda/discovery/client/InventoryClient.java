@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 
 import java.util.List;
 
-@FeignClient(name = "inventory-service", url = "${services.inventory.url:http://localhost:8085}")
+@FeignClient(name = "inventory-service", url = "${services.inventory.url:http://localhost:8085}", fallbackFactory = InventoryClientFallbackFactory.class)
 public interface InventoryClient {
 
     @GetMapping("/api/v1/inventory/listings/product/{canonicalProductId}")

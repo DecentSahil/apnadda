@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 
-@FeignClient(name = "catalog-service", url = "${services.catalog.url:http://localhost:8084}")
+@FeignClient(name = "catalog-service", url = "${services.catalog.url:http://localhost:8084}", fallbackFactory = CatalogClientFallbackFactory.class)
 public interface CatalogClient {
 
     @GetMapping("/api/v1/catalog/products/{id}")

@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
 
-@FeignClient(name = "seller-service", url = "${services.seller.url:http://localhost:8083}")
+@FeignClient(name = "seller-service", url = "${services.seller.url:http://localhost:8083}", fallbackFactory = SellerAdminClientFallbackFactory.class)
 public interface SellerAdminClient {
 
     @GetMapping("/api/v1/sellers/admin/pending")

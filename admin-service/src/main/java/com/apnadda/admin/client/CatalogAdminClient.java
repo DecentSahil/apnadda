@@ -6,7 +6,7 @@ import com.apnadda.common.dto.PageResponse;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.*;
 
-@FeignClient(name = "catalog-service", url = "${services.catalog.url:http://localhost:8084}")
+@FeignClient(name = "catalog-service", url = "${services.catalog.url:http://localhost:8084}", fallbackFactory = CatalogAdminClientFallbackFactory.class)
 public interface CatalogAdminClient {
 
     @GetMapping("/api/v1/catalog/products")

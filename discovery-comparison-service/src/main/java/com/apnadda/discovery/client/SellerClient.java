@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
 
-@FeignClient(name = "seller-service", url = "${services.seller.url:http://localhost:8083}")
+@FeignClient(name = "seller-service", url = "${services.seller.url:http://localhost:8083}", fallbackFactory = SellerClientFallbackFactory.class)
 public interface SellerClient {
 
     @GetMapping("/api/v1/sellers/shops/{id}")
