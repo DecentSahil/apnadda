@@ -49,7 +49,7 @@ public class CatalogController {
     }
 
     @PostMapping("/products")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SELLER')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<CanonicalProductDto>> createProduct(@RequestBody CanonicalProductDto dto) {
         CanonicalProductDto created = catalogService.createProduct(dto);
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success("Product created", created));
@@ -63,7 +63,7 @@ public class CatalogController {
     }
 
     @PostMapping("/products/{productId}/variants")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SELLER')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<ProductVariantDto>> addVariant(
             @PathVariable Long productId,
             @RequestBody ProductVariantDto dto) {
@@ -98,7 +98,7 @@ public class CatalogController {
     }
 
     @PostMapping(value = "/images/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasAnyRole('ADMIN', 'SELLER')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<Map<String, String>>> uploadProductImage(@RequestParam("file") MultipartFile file) {
         String imageUrl = imageStorageService.store(file);
         return ResponseEntity.status(HttpStatus.CREATED)

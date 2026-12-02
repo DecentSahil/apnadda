@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ProductSearchHighlight } from '../types';
 import { useCart } from '../context/CartContext';
+import { useToast } from '../context/ToastContext';
 import { ShoppingBag, Check, Scale, MapPin } from 'lucide-react';
 
 interface ProductCardProps {
@@ -12,6 +13,7 @@ const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1542838132-92c53300491
 
 export const ProductCard: React.FC<ProductCardProps> = ({ item }) => {
   const { addToCart } = useCart();
+  const { showToast } = useToast();
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState(false);
 
@@ -30,7 +32,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ item }) => {
       setAdded(true);
       setTimeout(() => setAdded(false), 1600);
     } catch (err: any) {
-      alert(err.message || 'Failed to add item to cart');
+      showToast(err.message || 'Failed to add item to cart', 'error');
     } finally {
       setAdding(false);
     }

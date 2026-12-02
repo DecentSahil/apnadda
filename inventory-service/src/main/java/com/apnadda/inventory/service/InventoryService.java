@@ -1,12 +1,18 @@
 package com.apnadda.inventory.service;
 
+import com.apnadda.common.dto.ApiResponse;
 import com.apnadda.common.dto.SellerListingDto;
+import com.apnadda.common.dto.ShopDto;
 import com.apnadda.common.enums.ListingStatus;
+import com.apnadda.common.enums.Role;
 import com.apnadda.common.exception.BadRequestException;
 import com.apnadda.common.exception.ForbiddenException;
 import com.apnadda.common.exception.ResourceNotFoundException;
+import com.apnadda.common.security.UserPrincipal;
+import com.apnadda.inventory.client.SellerClient;
 import com.apnadda.inventory.entity.SellerListing;
 import com.apnadda.inventory.repository.SellerListingRepository;
+import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -22,9 +28,35 @@ import java.util.stream.Collectors;
 public class InventoryService {
 
     private final SellerListingRepository listingRepository;
+    private final SellerClient sellerClient;
+
+    private void verifyShopOwnership(Long shopId, UserPrincipal principal) {
+        if (principal == null) {
+            throw new ForbiddenException("Authentication required to modify shop inventory.");
+        }
+        if (principal.getRole() == Role.ADMIN) {
+            return;
+        }
+        try {
+            ApiResponse<ShopDto> response = sellerClient.getShopById(shopId);
+            ShopDto shop = response != null ? response.getData() : null;
+            if (shop == null) {
+                throw new ResourceNotFoundException("Shop not found with id: " + shopId);
+            }
+            if (!principal.getId().equals(shop.getSellerUserId())) {
+                throw new ForbiddenException("You are not authorized to modify inventory for shop #" + shopId);
+            }
+        } catch (FeignException.NotFound e) {
+            throw new ResourceNotFoundException("Shop not found with id: " + shopId);
+        } catch (FeignException e) {
+            log.error("Failed to verify shop ownership for shopId={} userId={}", shopId, principal.getId(), e);
+            throw new ForbiddenException("Unable to verify shop ownership right now.");
+        }
+    }
 
     @Transactional
-    public SellerListingDto createListing(SellerListingDto dto, Long sellerShopId) {
+    public SellerListingDto createListing(SellerListingDto dto, Long sellerShopId, UserPrincipal principal) {
+        verifyShopOwnership(sellerShopId, principal);
         if (!dto.getShopId().equals(sellerShopId)) {
             throw new ForbiddenException("Cannot create listing for another seller's shop.");
         }
@@ -60,7 +92,8 @@ public class InventoryService {
     }
 
     @Transactional
-    public SellerListingDto updateListing(Long listingId, SellerListingDto dto, Long sellerShopId) {
+    public SellerListingDto updateListing(Long listingId, SellerListingDto dto, Long sellerShopId, UserPrincipal principal) {
+        verifyShopOwnership(sellerShopId, principal);
         SellerListing listing = listingRepository.findById(listingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Listing not found with id: " + listingId));
 
@@ -80,7 +113,8 @@ public class InventoryService {
     }
 
     @Transactional
-    public SellerListingDto updateStock(Long listingId, int newStock, Long sellerShopId) {
+    public SellerListingDto updateStock(Long listingId, int newStock, Long sellerShopId, UserPrincipal principal) {
+        verifyShopOwnership(sellerShopId, principal);
         SellerListing listing = listingRepository.findById(listingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Listing not found with id: " + listingId));
 
@@ -89,6 +123,11 @@ public class InventoryService {
         }
 
         listing.setStockQuantity(newStock);
+        if (newStock <= 0 && listing.getStatus() == ListingStatus.ACTIVE) {
+            listing.setStatus(ListingStatus.OUT_OF_STOCK);
+        } else if (newStock > 0 && listing.getStatus() == ListingStatus.OUT_OF_STOCK) {
+            listing.setStatus(ListingStatus.ACTIVE);
+        }
         listing.setUpdatedAt(LocalDateTime.now());
         return mapToDto(listingRepository.save(listing));
     }

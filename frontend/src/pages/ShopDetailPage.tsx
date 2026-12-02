@@ -3,11 +3,13 @@ import { useParams, Link } from 'react-router-dom';
 import { api } from '../services/api';
 import { Shop, CanonicalProduct } from '../types';
 import { useCart } from '../context/CartContext';
+import { useToast } from '../context/ToastContext';
 import { Store, MapPin, Clock, Truck, ShieldCheck, ShoppingBag, ArrowLeft, ArrowUpRight, Search, Check } from 'lucide-react';
 
 export const ShopDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const { addToCart } = useCart();
+  const { showToast } = useToast();
 
   const [shop, setShop] = useState<Shop | null>(null);
   const [listings, setListings] = useState<any[]>([]);
@@ -54,14 +56,23 @@ export const ShopDetailPage: React.FC = () => {
       setAddedId(listingId);
       setTimeout(() => setAddedId(null), 1600);
     } catch (err: any) {
-      alert(err.message || 'Failed to add item to cart');
+      showToast(err.message || 'Failed to add item to cart', 'error');
     } finally {
       setAddingId(null);
     }
   };
 
   if (loading) {
-    return <div className="container" style={{ padding: '4rem 1rem', textAlign: 'center' }}>Loading shop profile and live inventory...</div>;
+    return (
+      <div className="container" style={{ padding: '2rem 1rem' }}>
+        <div className="skeleton" style={{ height: '140px', marginBottom: '1.5rem' }} />
+        <div className="grid-products">
+          {[1, 2, 3, 4].map(i => (
+            <div key={i} className="skeleton" style={{ height: '240px' }} />
+          ))}
+        </div>
+      </div>
+    );
   }
 
   if (!shop) {

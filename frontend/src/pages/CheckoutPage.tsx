@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { api } from '../services/api';
 import { Address, Order, PaymentTransaction } from '../types';
 import { PaymentGatewayModal } from '../components/PaymentGatewayModal';
@@ -10,6 +11,7 @@ import { MapPin, Plus, Check, ShieldCheck, ArrowLeft } from 'lucide-react';
 export const CheckoutPage: React.FC = () => {
   const { cart, refreshCart } = useCart();
   const { user, loading: authLoading } = useAuth();
+  const { showToast } = useToast();
   const navigate = useNavigate();
 
   const [addresses, setAddresses] = useState<Address[]>([]);
@@ -69,7 +71,7 @@ export const CheckoutPage: React.FC = () => {
       setSelectedAddressId(added.id || null);
       setShowAddAddr(false);
     } catch (err: any) {
-      alert(err.message || 'Failed to save address');
+      showToast(err.message || 'Failed to save address', 'error');
     }
   };
 

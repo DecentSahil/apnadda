@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { useLocation } from '../context/LocationContext';
 import { useCart } from '../context/CartContext';
+import { useToast } from '../context/ToastContext';
 import { api } from '../services/api';
 import { PriceComparisonResult, ProductOffer } from '../types';
 import {
@@ -22,6 +23,7 @@ export const ProductComparePage: React.FC = () => {
   const selectedVariantId = variantParam ? Number(variantParam) : undefined;
   const { location, setLocationModalOpen } = useLocation();
   const { addToCart } = useCart();
+  const { showToast } = useToast();
 
   const [comparison, setComparison] = useState<PriceComparisonResult | null>(null);
   const [loading, setLoading] = useState(true);
@@ -62,7 +64,7 @@ export const ProductComparePage: React.FC = () => {
       setAddedListingId(listingId);
       setTimeout(() => setAddedListingId(null), 1600);
     } catch (err: any) {
-      alert(err.message || 'Failed to add item to cart');
+      showToast(err.message || 'Failed to add item to cart', 'error');
     } finally {
       setAddingListingId(null);
     }

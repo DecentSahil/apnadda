@@ -1,9 +1,14 @@
 package com.apnadda.inventory.service;
 
+import com.apnadda.common.dto.ApiResponse;
 import com.apnadda.common.dto.SellerListingDto;
+import com.apnadda.common.dto.ShopDto;
 import com.apnadda.common.enums.ListingStatus;
+import com.apnadda.common.enums.Role;
 import com.apnadda.common.exception.BadRequestException;
 import com.apnadda.common.exception.ForbiddenException;
+import com.apnadda.common.security.UserPrincipal;
+import com.apnadda.inventory.client.SellerClient;
 import com.apnadda.inventory.entity.SellerListing;
 import com.apnadda.inventory.repository.SellerListingRepository;
 import org.junit.jupiter.api.Test;
@@ -25,11 +30,26 @@ class InventoryServiceTest {
     @Mock
     private SellerListingRepository listingRepository;
 
+    @Mock
+    private SellerClient sellerClient;
+
     @InjectMocks
     private InventoryService inventoryService;
 
+    private UserPrincipal sellerPrincipal(long userId) {
+        return new UserPrincipal(userId, "seller" + userId + "@example.com", "", Role.SELLER, true);
+    }
+
+    private void mockShopOwner(long shopId, long ownerUserId) {
+        ShopDto shop = ShopDto.builder().id(shopId).sellerUserId(ownerUserId).build();
+        when(sellerClient.getShopById(shopId)).thenReturn(ApiResponse.success(shop));
+    }
+
     @Test
     void createListing_ForVariant_Success() {
+        UserPrincipal principal = sellerPrincipal(42L);
+        mockShopOwner(10L, 42L);
+
         SellerListingDto req = SellerListingDto.builder()
                 .shopId(10L)
                 .canonicalProductId(16L)
@@ -46,7 +66,7 @@ class InventoryServiceTest {
             return l;
         });
 
-        SellerListingDto saved = inventoryService.createListing(req, 10L);
+        SellerListingDto saved = inventoryService.createListing(req, 10L, principal);
 
         assertNotNull(saved);
         assertEquals(100L, saved.getId());
@@ -57,6 +77,9 @@ class InventoryServiceTest {
 
     @Test
     void createListing_DuplicateVariant_ThrowsBadRequest() {
+        UserPrincipal principal = sellerPrincipal(42L);
+        mockShopOwner(10L, 42L);
+
         SellerListingDto req = SellerListingDto.builder()
                 .shopId(10L)
                 .canonicalProductId(16L)
@@ -69,17 +92,33 @@ class InventoryServiceTest {
         when(listingRepository.findByShopIdAndVariantId(10L, 74L))
                 .thenReturn(Optional.of(SellerListing.builder().id(1L).build()));
 
-        assertThrows(BadRequestException.class, () -> inventoryService.createListing(req, 10L));
+        assertThrows(BadRequestException.class, () -> inventoryService.createListing(req, 10L, principal));
     }
 
     @Test
     void createListing_DifferentShop_ThrowsForbidden() {
+        UserPrincipal principal = sellerPrincipal(42L);
+        mockShopOwner(10L, 42L);
+
         SellerListingDto req = SellerListingDto.builder()
                 .shopId(99L)
                 .canonicalProductId(16L)
                 .build();
 
-        assertThrows(ForbiddenException.class, () -> inventoryService.createListing(req, 10L));
+        assertThrows(ForbiddenException.class, () -> inventoryService.createListing(req, 10L, principal));
+    }
+
+    @Test
+    void createListing_UnownedShop_ThrowsForbidden() {
+        UserPrincipal attacker = sellerPrincipal(999L);
+        mockShopOwner(10L, 42L);
+
+        SellerListingDto req = SellerListingDto.builder()
+                .shopId(10L)
+                .canonicalProductId(16L)
+                .build();
+
+        assertThrows(ForbiddenException.class, () -> inventoryService.createListing(req, 10L, attacker));
     }
 
     @Test

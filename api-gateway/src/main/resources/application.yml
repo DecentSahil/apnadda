@@ -4,6 +4,8 @@ server:
 spring:
   application:
     name: api-gateway
+  reactor:
+    context-propagation: auto
   cloud:
     gateway:
       httpclient:
@@ -107,6 +109,9 @@ management:
     web:
       exposure:
         include: health,info,prometheus,metrics
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLING_PROBABILITY:1.0}
   metrics:
     tags:
       application: ${spring.application.name}

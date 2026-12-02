@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { useNavigate, Link } from 'react-router-dom';
 import { api } from '../services/api';
 import { Address } from '../types';
@@ -7,11 +8,13 @@ import { User, MapPin, Package, LogOut, Plus, Trash2, Check } from 'lucide-react
 
 export const ProfilePage: React.FC = () => {
   const { user, loading: authLoading, logout } = useAuth();
+  const { showToast } = useToast();
   const navigate = useNavigate();
 
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAddForm, setShowAddForm] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
 
   const [recipientName, setRecipientName] = useState('');
   const [phone, setPhone] = useState('');
@@ -63,7 +66,7 @@ export const ProfilePage: React.FC = () => {
       setShowAddForm(false);
       await loadAddresses();
     } catch (err: any) {
-      alert(err.message || 'Failed to save address');
+      showToast(err.message || 'Failed to save address', 'error');
     } finally {
       setSavingAddr(false);
     }
@@ -73,18 +76,20 @@ export const ProfilePage: React.FC = () => {
     try {
       await api.users.setDefaultAddress(id);
       await loadAddresses();
+      showToast('Default delivery address updated.', 'success');
     } catch (err: any) {
-      alert(err.message || 'Failed to update default address');
+      showToast(err.message || 'Failed to update default address', 'error');
     }
   };
 
   const handleDeleteAddress = async (id: number) => {
-    if (!confirm('Delete this saved address?')) return;
     try {
       await api.users.deleteAddress(id);
+      setConfirmDeleteId(null);
       await loadAddresses();
+      showToast('Address deleted.', 'success');
     } catch (err: any) {
-      alert(err.message || 'Failed to delete address');
+      showToast(err.message || 'Failed to delete address', 'error');
     }
   };
 
@@ -254,15 +259,36 @@ export const ProfilePage: React.FC = () => {
                       </button>
                     )}
                     {a.id && (
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteAddress(a.id!)}
-                        className="btn btn-secondary btn-sm"
+                      confirmDeleteId === a.id ? (
+                        <div style={{ display: 'inline-flex', gap: '0.3rem', alignItems: 'center' }}>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteAddress(a.id!)}
+                            className="btn btn-sm"
+                            style={{ padding: '0.25rem 0.55rem', fontSize: '0.72rem', backgroundColor: '#b91c1c', color: '#fff' }}
+                          >
+                            Confirm
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="btn btn-secondary btn-sm"
+                            style={{ padding: '0.25rem 0.55rem', fontSize: '0.72rem' }}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(a.id!)}
+                          className="btn btn-secondary btn-sm"
                         style={{ padding: '0.25rem 0.55rem', fontSize: '0.72rem', color: '#b91c1c' }}
                         title="Delete Address"
                       >
                         <Trash2 size={12} />
                       </button>
+                      )
                     )}
                   </div>
                 </div>

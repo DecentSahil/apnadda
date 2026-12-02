@@ -3,9 +3,13 @@ package com.apnadda.order.service;
 import com.apnadda.common.dto.*;
 import com.apnadda.common.enums.OrderStatus;
 import com.apnadda.common.enums.PaymentMethod;
+import com.apnadda.common.enums.Role;
 import com.apnadda.common.exception.BadRequestException;
+import com.apnadda.common.exception.ForbiddenException;
+import com.apnadda.common.security.UserPrincipal;
 import com.apnadda.order.client.CartClient;
 import com.apnadda.order.client.InventoryClient;
+import com.apnadda.order.client.SellerClient;
 import com.apnadda.order.client.UserClient;
 import com.apnadda.order.entity.Order;
 import com.apnadda.order.repository.FulfillmentGroupRepository;
@@ -42,6 +46,9 @@ class OrderServiceTest {
 
     @Mock
     private InventoryClient inventoryClient;
+
+    @Mock
+    private SellerClient sellerClient;
 
     @InjectMocks
     private OrderService orderService;
@@ -127,5 +134,15 @@ class OrderServiceTest {
         req.setAddressId(1L);
 
         assertThrows(BadRequestException.class, () -> orderService.checkout(userId, "test@test.com", req, token));
+    }
+
+    @Test
+    @DisplayName("seller cannot view fulfillment groups of an unowned shop")
+    void testGetSellerOrdersUnownedShopThrowsForbidden() {
+        UserPrincipal attacker = new UserPrincipal(999L, "attacker@test.com", "", Role.SELLER, true);
+        ShopDto shop = ShopDto.builder().id(10L).sellerUserId(42L).build();
+        when(sellerClient.getShopById(10L)).thenReturn(ApiResponse.success(shop));
+
+        assertThrows(ForbiddenException.class, () -> orderService.getSellerFulfillmentGroups(10L, attacker));
     }
 }

@@ -5,12 +5,16 @@ import com.apnadda.common.enums.FulfillmentType;
 import com.apnadda.common.enums.OrderStatus;
 import com.apnadda.common.enums.PaymentMethod;
 import com.apnadda.common.enums.PaymentStatus;
+import com.apnadda.common.enums.Role;
 import com.apnadda.common.exception.BadRequestException;
 import com.apnadda.common.exception.ForbiddenException;
 import com.apnadda.common.exception.ResourceNotFoundException;
+import com.apnadda.common.security.UserPrincipal;
 import com.apnadda.order.client.CartClient;
 import com.apnadda.order.client.InventoryClient;
+import com.apnadda.order.client.SellerClient;
 import com.apnadda.order.client.UserClient;
+import feign.FeignException;
 import com.apnadda.order.entity.FulfillmentGroup;
 import com.apnadda.order.entity.Order;
 import com.apnadda.order.entity.OrderItem;
@@ -36,6 +40,31 @@ public class OrderService {
     private final CartClient cartClient;
     private final UserClient userClient;
     private final InventoryClient inventoryClient;
+    private final SellerClient sellerClient;
+
+    private void verifyShopOwnership(Long shopId, UserPrincipal principal) {
+        if (principal == null) {
+            throw new ForbiddenException("Authentication required to access shop orders.");
+        }
+        if (principal.getRole() == Role.ADMIN) {
+            return;
+        }
+        try {
+            ApiResponse<ShopDto> response = sellerClient.getShopById(shopId);
+            ShopDto shop = response != null ? response.getData() : null;
+            if (shop == null) {
+                throw new ResourceNotFoundException("Shop not found with id: " + shopId);
+            }
+            if (!principal.getId().equals(shop.getSellerUserId())) {
+                throw new ForbiddenException("You are not authorized to access orders for shop #" + shopId);
+            }
+        } catch (FeignException.NotFound e) {
+            throw new ResourceNotFoundException("Shop not found with id: " + shopId);
+        } catch (FeignException e) {
+            log.error("Failed to verify shop ownership for shopId={} userId={}", shopId, principal.getId(), e);
+            throw new ForbiddenException("Unable to verify shop ownership right now.");
+        }
+    }
 
     @Transactional
     public OrderDto checkout(Long userId, String email, CreateOrderRequest request, String bearerToken) {
@@ -174,14 +203,16 @@ public class OrderService {
         return mapToDto(order, null);
     }
 
-    public List<FulfillmentGroupDto> getSellerFulfillmentGroups(Long shopId) {
+    public List<FulfillmentGroupDto> getSellerFulfillmentGroups(Long shopId, UserPrincipal principal) {
+        verifyShopOwnership(shopId, principal);
         return fulfillmentGroupRepository.findByShopIdOrderByCreatedAtDesc(shopId).stream()
                 .map(this::mapFgToDto)
                 .collect(Collectors.toList());
     }
 
     @Transactional
-    public FulfillmentGroupDto updateFulfillmentGroupStatus(Long groupId, OrderStatus status, Long shopId) {
+    public FulfillmentGroupDto updateFulfillmentGroupStatus(Long groupId, OrderStatus status, Long shopId, UserPrincipal principal) {
+        verifyShopOwnership(shopId, principal);
         FulfillmentGroup fg = fulfillmentGroupRepository.findById(groupId)
                 .orElseThrow(() -> new ResourceNotFoundException("Fulfillment group not found: " + groupId));
 

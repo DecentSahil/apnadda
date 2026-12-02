@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { LocationProvider } from './context/LocationContext';
 import { CartProvider } from './context/CartContext';
+import { ToastProvider } from './context/ToastContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { LocationModal } from './components/LocationModal';
@@ -25,8 +26,9 @@ export const App: React.FC = () => {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <LocationProvider>
-          <CartProvider>
+        <ToastProvider>
+          <LocationProvider>
+            <CartProvider>
             <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
               <Navbar />
               <LocationModal />
@@ -51,6 +53,7 @@ export const App: React.FC = () => {
             </div>
           </CartProvider>
         </LocationProvider>
+        </ToastProvider>
       </AuthProvider>
     </BrowserRouter>
   );

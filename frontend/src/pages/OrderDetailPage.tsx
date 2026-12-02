@@ -1,18 +1,23 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { api } from '../services/api';
+import { useToast } from '../context/ToastContext';
 import { Order, PaymentTransaction } from '../types';
 import { PaymentGatewayModal } from '../components/PaymentGatewayModal';
-import { CheckCircle2, Store, Truck, Clock, ArrowLeft, CreditCard } from 'lucide-react';
+import { CheckCircle2, Store, Truck, Clock, ArrowLeft, CreditCard, X } from 'lucide-react';
 
 export const OrderDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();
   const isNewOrder = searchParams.get('success') === 'true';
+  const { showToast } = useToast();
 
   const [order, setOrder] = useState<Order | null>(null);
   const [payment, setPayment] = useState<PaymentTransaction | null>(null);
   const [showPayModal, setShowPayModal] = useState(false);
+  const [showCancelModal, setShowCancelModal] = useState(false);
+  const [cancelReason, setCancelReason] = useState('Customer requested cancellation');
   const [initiatingPay, setInitiatingPay] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -47,22 +52,29 @@ export const OrderDetailPage: React.FC = () => {
       setPayment(tx);
       setShowPayModal(true);
     } catch (err: any) {
-      alert(err.message || 'Unable to initiate payment');
+      showToast(err.message || 'Unable to initiate payment', 'error');
     } finally {
       setInitiatingPay(false);
     }
   };
 
-  const handleCancelOrder = async () => {
+  const handleCancelOrder = () => {
     if (!order) return;
-    const reason = prompt('Reason for cancelling this order:', 'Customer requested cancellation');
-    if (!reason) return;
+    setCancelReason('Customer requested cancellation');
+    setShowCancelModal(true);
+  };
+
+  const handleConfirmCancel = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!order || !cancelReason.trim()) return;
     setCancelling(true);
     try {
-      const updated = await api.orders.cancelOrder(order.id, reason);
+      const updated = await api.orders.cancelOrder(order.id, cancelReason.trim());
       setOrder(updated);
+      setShowCancelModal(false);
+      showToast('Order cancelled successfully.', 'success');
     } catch (err: any) {
-      alert(err.message || 'Unable to cancel order');
+      showToast(err.message || 'Unable to cancel order', 'error');
     } finally {
       setCancelling(false);
     }
@@ -267,6 +279,53 @@ export const OrderDetailPage: React.FC = () => {
             loadOrderAndPayment(order.id);
           }}
         />
+      )}
+
+      {showCancelModal && order && createPortal(
+        <div
+          className="modal-backdrop"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowCancelModal(false);
+          }}
+        >
+          <div className="card fade-in modal-panel">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+              <h3 style={{ fontSize: '1.15rem', margin: 0 }}>Cancel Order #{order.orderNumber}</h3>
+              <button
+                type="button"
+                onClick={() => setShowCancelModal(false)}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+            <form onSubmit={handleConfirmCancel}>
+              <label className="form-label">Reason for cancelling *</label>
+              <textarea
+                className="form-control"
+                rows={3}
+                value={cancelReason}
+                onChange={e => setCancelReason(e.target.value)}
+                required
+                style={{ marginBottom: '1rem' }}
+              />
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+                <button type="button" onClick={() => setShowCancelModal(false)} className="btn btn-secondary btn-sm">
+                  Keep Order
+                </button>
+                <button
+                  type="submit"
+                  disabled={cancelling}
+                  className="btn btn-sm"
+                  style={{ backgroundColor: '#b91c1c', color: '#fff' }}
+                >
+                  {cancelling ? 'Cancelling...' : 'Confirm Cancellation'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>,
+        document.body
       )}
 
     </div>

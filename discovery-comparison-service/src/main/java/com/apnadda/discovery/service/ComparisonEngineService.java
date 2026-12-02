@@ -109,7 +109,8 @@ public class ComparisonEngineService {
             boolean meetsMin = shop.getMinOrderAmount() == null ||
                     listing.getSellingPrice().compareTo(shop.getMinOrderAmount()) >= 0;
 
-            BigDecimal deliveryFee = GeoUtils.computeDeliveryFee(
+            BigDecimal deliveryFee = GeoUtils.
+                    computeDeliveryFee(
                     distanceKm,
                     shop.getBaseDeliveryFee(),
                     shop.getFreeDeliveryThreshold(),

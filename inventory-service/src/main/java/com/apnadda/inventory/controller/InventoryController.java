@@ -2,11 +2,13 @@ package com.apnadda.inventory.controller;
 
 import com.apnadda.common.dto.ApiResponse;
 import com.apnadda.common.dto.SellerListingDto;
+import com.apnadda.common.security.UserPrincipal;
 import com.apnadda.inventory.service.InventoryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -21,29 +23,32 @@ public class InventoryController {
     @PostMapping("/listings")
     @PreAuthorize("hasAnyRole('SELLER', 'ADMIN')")
     public ResponseEntity<ApiResponse<SellerListingDto>> createListing(
+            @AuthenticationPrincipal UserPrincipal principal,
             @RequestBody SellerListingDto dto,
             @RequestParam Long shopId) {
-        SellerListingDto created = inventoryService.createListing(dto, shopId);
+        SellerListingDto created = inventoryService.createListing(dto, shopId, principal);
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success("Listing created", created));
     }
 
     @PutMapping("/listings/{id}")
     @PreAuthorize("hasAnyRole('SELLER', 'ADMIN')")
     public ResponseEntity<ApiResponse<SellerListingDto>> updateListing(
+            @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long id,
             @RequestBody SellerListingDto dto,
             @RequestParam Long shopId) {
-        SellerListingDto updated = inventoryService.updateListing(id, dto, shopId);
+        SellerListingDto updated = inventoryService.updateListing(id, dto, shopId, principal);
         return ResponseEntity.ok(ApiResponse.success("Listing updated", updated));
     }
 
     @PatchMapping("/listings/{id}/stock")
     @PreAuthorize("hasAnyRole('SELLER', 'ADMIN')")
     public ResponseEntity<ApiResponse<SellerListingDto>> updateStock(
+            @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long id,
             @RequestParam int stock,
             @RequestParam Long shopId) {
-        SellerListingDto updated = inventoryService.updateStock(id, stock, shopId);
+        SellerListingDto updated = inventoryService.updateStock(id, stock, shopId, principal);
         return ResponseEntity.ok(ApiResponse.success("Stock updated", updated));
     }
 

@@ -51,18 +51,21 @@ public class OrderController {
 
     @GetMapping("/seller/fulfillment-groups")
     @PreAuthorize("hasAnyRole('SELLER', 'ADMIN')")
-    public ResponseEntity<ApiResponse<List<FulfillmentGroupDto>>> getSellerOrders(@RequestParam Long shopId) {
-        List<FulfillmentGroupDto> groups = orderService.getSellerFulfillmentGroups(shopId);
+    public ResponseEntity<ApiResponse<List<FulfillmentGroupDto>>> getSellerOrders(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @RequestParam Long shopId) {
+        List<FulfillmentGroupDto> groups = orderService.getSellerFulfillmentGroups(shopId, principal);
         return ResponseEntity.ok(ApiResponse.success(groups));
     }
 
     @PatchMapping("/fulfillment-groups/{groupId}/status")
     @PreAuthorize("hasAnyRole('SELLER', 'ADMIN')")
     public ResponseEntity<ApiResponse<FulfillmentGroupDto>> updateStatus(
+            @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long groupId,
             @RequestParam OrderStatus status,
             @RequestParam Long shopId) {
-        FulfillmentGroupDto updated = orderService.updateFulfillmentGroupStatus(groupId, status, shopId);
+        FulfillmentGroupDto updated = orderService.updateFulfillmentGroupStatus(groupId, status, shopId, principal);
         return ResponseEntity.ok(ApiResponse.success("Fulfillment status updated", updated));
     }
 
