@@ -93,6 +93,7 @@ class CartServiceTest {
                 .shopName("Gupta Kirana")
                 .baseDeliveryFee(BigDecimal.valueOf(30.00))
                 .freeDeliveryThreshold(BigDecimal.valueOf(500.00))
+                .deliveryAvailable(true)
                 .build();
         when(sellerClient.getShopById(shop1Id)).thenReturn(ApiResponse.success(shop1));
 
@@ -101,6 +102,7 @@ class CartServiceTest {
                 .shopName("Sharma Mart")
                 .baseDeliveryFee(BigDecimal.valueOf(25.00))
                 .freeDeliveryThreshold(BigDecimal.valueOf(400.00))
+                .deliveryAvailable(true)
                 .build();
         when(sellerClient.getShopById(shop2Id)).thenReturn(ApiResponse.success(shop2));
 

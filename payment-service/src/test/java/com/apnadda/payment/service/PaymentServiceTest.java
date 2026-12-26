@@ -65,6 +65,7 @@ class PaymentServiceTest {
         PaymentDto completed = paymentService.simulateConfirm("TXN-ABC123", true);
         assertEquals(PaymentStatus.COMPLETED, completed.getStatus());
 
+        tx.setStatus(PaymentStatus.PENDING);
         PaymentDto failed = paymentService.simulateConfirm("TXN-ABC123", false);
         assertEquals(PaymentStatus.FAILED, failed.getStatus());
     }

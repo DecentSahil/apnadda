@@ -78,6 +78,7 @@ class OrderServiceTest {
         group.setDeliveryFee(BigDecimal.valueOf(30.00));
         group.setGroupTotal(BigDecimal.valueOf(530.00));
         group.setMeetsMinOrder(true);
+        group.setDeliveryAvailable(true);
 
         CartItemDto item = new CartItemDto();
         item.setListingId(listingId);

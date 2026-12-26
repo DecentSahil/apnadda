@@ -81,21 +81,23 @@ public class CatalogService {
 
     @Transactional
     public CanonicalProductDto createProduct(CanonicalProductDto dto) {
-        if (dto.getName() == null || dto.getName().isBlank()
-                || dto.getBrand() == null || dto.getBrand().isBlank()
-                || dto.getCategory() == null || dto.getCategory().isBlank()) {
-            throw new BadRequestException("Product name, brand, and category are required.");
-        }
-
         if (dto.getBarcode() != null && !dto.getBarcode().isBlank()) {
             Optional<CanonicalProduct> byBarcode = productRepository.findByBarcode(dto.getBarcode().trim());
             if (byBarcode.isPresent()) {
                 return mapToDto(byBarcode.get());
             }
         }
-        Optional<CanonicalProduct> byName = productRepository.findByNameIgnoreCase(dto.getName().trim());
-        if (byName.isPresent()) {
-            return mapToDto(byName.get());
+        if (dto.getName() != null && !dto.getName().isBlank()) {
+            Optional<CanonicalProduct> byName = productRepository.findByNameIgnoreCase(dto.getName().trim());
+            if (byName.isPresent()) {
+                return mapToDto(byName.get());
+            }
+        }
+
+        if (dto.getName() == null || dto.getName().isBlank()
+                || dto.getBrand() == null || dto.getBrand().isBlank()
+                || dto.getCategory() == null || dto.getCategory().isBlank()) {
+            throw new BadRequestException("Product name, brand, and category are required.");
         }
 
         CanonicalProduct product = CanonicalProduct.builder()

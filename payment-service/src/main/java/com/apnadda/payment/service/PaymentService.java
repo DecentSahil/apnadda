@@ -26,7 +26,7 @@ public class PaymentService {
     private final PaymentTransactionRepository paymentRepository;
 
     @Value("${payments.simulated-mode:true}")
-    private boolean simulatedMode;
+    private boolean simulatedMode = true;
 
     @Transactional
     public PaymentDto initiatePayment(UUID orderId, BigDecimal amount, PaymentMethod method) {
