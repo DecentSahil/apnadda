@@ -1,11 +1,3 @@
-# ==============================================================================
-# ApnaDDA Quick Marketplace Seeder Script (PowerShell)
-# ==============================================================================
-# Usage:
-#   .\scripts\seed-data.ps1 -Method API   (Seeds via running Spring Boot services, default)
-#   .\scripts\seed-data.ps1 -Method SQL   (Seeds directly into PostgreSQL via psql)
-# ==============================================================================
-
 param(
     [ValidateSet("API", "SQL")]
     [string]$Method = "API",
@@ -30,7 +22,7 @@ if ($Method -eq "API") {
 } else {
     Write-Host "`n[Method: PostgreSQL Direct SQL Script]" -ForegroundColor Yellow
     $psqlPath = if (Get-Command psql -ErrorAction SilentlyContinue) { "psql" } else { "C:\Program Files\PostgreSQL\18\bin\psql.exe" }
-    
+
     if (-not (Test-Path $psqlPath) -and (Get-Command psql -ErrorAction SilentlyContinue) -eq $null) {
         Write-Host "psql executable not found. Please provide valid path to PostgreSQL bin." -ForegroundColor Red
         exit 1

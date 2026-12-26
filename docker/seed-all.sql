@@ -1,23 +1,5 @@
--- ==============================================================================
--- ApnaDDA Hyperlocal Marketplace - Master Database Seeding Script
--- Authoritative, Realistic, Verified Indian FMCG & Local Delhi Marketplace Data
--- 
--- Features:
--- - 100% Idempotent (safe to run multiple times without creating duplicates)
--- - Real-world FMCG Brands (Amul, Aashirvaad, Tata, Fortune, Mother Dairy, MDH, etc.)
--- - Verified Pack Sizes, Realistic MRPs, and Valid EAN-13 Barcodes
--- - Real Delhi Geocodes (Connaught Place, Karol Bagh, Paharganj, Lajpat Nagar)
--- - BCrypt Hashed Passwords for Test Accounts (Default: Password@123 / Admin@123)
--- ==============================================================================
-
--- ==============================================================================
--- 1. DATABASE: apnadda_auth
--- ==============================================================================
 \connect apnadda_auth;
 
--- Insert Admin and Demo Users (Pass: Admin@123 for admin, Password@123 for sellers/customers)
--- BCrypt hash for 'Admin@123': $2a$10$w8fFh7JtY.9K6Y4qNqF5G.7fE2zK2B7gY9OqD4Y2qX8k3b2e5m9fK
--- BCrypt hash for 'Password@123': $2a$10$7EzZl9sFv8UaLq9jN1iH8uXFqO3g1iH1v2k3l4m5n6o7p8q9r0s1t
 
 INSERT INTO users (id, email, password, full_name, phone, role, active, created_at, updated_at)
 VALUES
@@ -31,7 +13,7 @@ VALUES
 (8, 'customer1@apnadda.local', '$2a$10$7EzZl9sFv8UaLq9jN1iH8uXFqO3g1iH1v2k3l4m5n6o7p8q9r0s1t', 'Rohan Mehta', '9871100111', 'CUSTOMER', true, NOW(), NOW()),
 (9, 'customer2@apnadda.local', '$2a$10$7EzZl9sFv8UaLq9jN1iH8uXFqO3g1iH1v2k3l4m5n6o7p8q9r0s1t', 'Priya Sharma', '9871100222', 'CUSTOMER', true, NOW(), NOW()),
 (10, 'customer3@apnadda.local', '$2a$10$7EzZl9sFv8UaLq9jN1iH8uXFqO3g1iH1v2k3l4m5n6o7p8q9r0s1t', 'Arjun Kapoor', '9871100333', 'CUSTOMER', true, NOW(), NOW())
-ON CONFLICT (email) DO UPDATE SET 
+ON CONFLICT (email) DO UPDATE SET
     full_name = EXCLUDED.full_name,
     phone = EXCLUDED.phone,
     role = EXCLUDED.role,
@@ -40,9 +22,6 @@ ON CONFLICT (email) DO UPDATE SET
 SELECT setval('users_id_seq', (SELECT GREATEST(MAX(id), 10) FROM users));
 
 
--- ==============================================================================
--- 2. DATABASE: apnadda_user
--- ==============================================================================
 \connect apnadda_user;
 
 INSERT INTO user_profiles (user_id, full_name, email, phone, default_postal_code, default_locality, preferred_latitude, preferred_longitude, created_at, updated_at)
@@ -73,9 +52,6 @@ ON CONFLICT (id) DO UPDATE SET
 SELECT setval('user_addresses_id_seq', (SELECT GREATEST(MAX(id), 10) FROM user_addresses));
 
 
--- ==============================================================================
--- 3. DATABASE: apnadda_seller
--- ==============================================================================
 \connect apnadda_seller;
 
 INSERT INTO shops (id, seller_user_id, shop_name, description, shop_category, contact_phone, contact_email, address_line, locality, city, state, postal_code, latitude, longitude, delivery_radius_km, status, min_order_amount, base_delivery_fee, free_delivery_threshold, delivery_available, pickup_available, opening_time, closing_time, open_today, created_at, updated_at)
@@ -105,9 +81,6 @@ INSERT INTO shop_serviceable_pin_codes (shop_id, postal_code) VALUES
 SELECT setval('shops_id_seq', (SELECT GREATEST(MAX(id), 10) FROM shops));
 
 
--- ==============================================================================
--- 4. DATABASE: apnadda_catalog
--- ==============================================================================
 \connect apnadda_catalog;
 
 INSERT INTO categories (id, name, description, icon_url) VALUES
@@ -126,7 +99,7 @@ ON CONFLICT (id) DO UPDATE SET
 
 SELECT setval('categories_id_seq', (SELECT GREATEST(MAX(id), 10) FROM categories));
 
--- Verified FMCG Products
+
 INSERT INTO canonical_products (id, name, brand, category, subcategory, description, unit, package_size, barcode, image_url, is_active, created_at, updated_at) VALUES
 (1, 'Aashirvaad Superior MP Sharbati Atta 5 kg', 'Aashirvaad', 'Atta, Flours & Sooji', 'Atta', '100% pure whole wheat grain flour made with heavy MP Sharbati wheat grains.', 'kg', 5.0, '8901725121228', 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=400', true, NOW(), NOW()),
 (2, 'Aashirvaad Superior MP Atta 10 kg', 'Aashirvaad', 'Atta, Flours & Sooji', 'Atta', 'Wholesome goodness of stone-ground whole wheat flour for naturally soft, fluffy rotis.', 'kg', 10.0, '8901030381023', 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=400', true, NOW(), NOW()),
@@ -176,21 +149,12 @@ ON CONFLICT (id) DO UPDATE SET
 SELECT setval('canonical_products_id_seq', (SELECT GREATEST(MAX(id), 100) FROM canonical_products));
 
 
--- ==============================================================================
--- 5. DATABASE: apnadda_inventory
--- ==============================================================================
 \connect apnadda_inventory;
 
--- Seed Seller Listings (Product offers across Shops 1 to 5)
--- Shop 1 (Aggarwal): Specializes in Atta & Edible Oils
--- Shop 2 (Sharma): Specializes in Dals & Basmati Rice
--- Shop 3 (Delhi Fresh Dairy): Specializes in Dairy Products
--- Shop 4 (Verma Super Mart): Specializes in Biscuits & Beverages
--- Shop 5 (Gupta Provision): Specializes in Cleaning & Personal Care
 
 INSERT INTO seller_listings (shop_id, canonical_product_id, mrp, selling_price, discount_percentage, stock_quantity, reserved_quantity, min_order_quantity, max_order_quantity, status, created_at, updated_at)
 VALUES
--- Shop 1 Listings
+
 (1, 1, 315.00, 277.20, 12.0, 45, 0, 1, 15, 'ACTIVE', NOW(), NOW()),
 (1, 2, 510.00, 448.80, 12.0, 30, 0, 1, 10, 'ACTIVE', NOW(), NOW()),
 (1, 3, 245.00, 215.60, 12.0, 50, 0, 1, 15, 'ACTIVE', NOW(), NOW()),
@@ -201,7 +165,7 @@ VALUES
 (1, 28, 28.00, 26.60, 5.0, 80, 0, 1, 20, 'ACTIVE', NOW(), NOW()),
 (1, 29, 390.00, 370.50, 5.0, 35, 0, 1, 10, 'ACTIVE', NOW(), NOW()),
 
--- Shop 2 Listings (Sharma Kirana)
+
 (2, 1, 315.00, 296.10, 6.0, 35, 0, 1, 15, 'ACTIVE', NOW(), NOW()),
 (2, 6, 495.00, 425.70, 14.0, 40, 0, 1, 10, 'ACTIVE', NOW(), NOW()),
 (2, 7, 475.00, 408.50, 14.0, 45, 0, 1, 10, 'ACTIVE', NOW(), NOW()),
@@ -211,7 +175,7 @@ VALUES
 (2, 11, 145.00, 139.20, 4.0, 45, 0, 1, 15, 'ACTIVE', NOW(), NOW()),
 (2, 28, 28.00, 26.00, 7.1, 90, 0, 1, 25, 'ACTIVE', NOW(), NOW()),
 
--- Shop 3 Listings (Delhi Fresh Dairy)
+
 (3, 16, 275.00, 233.75, 15.0, 65, 0, 1, 15, 'ACTIVE', NOW(), NOW()),
 (3, 17, 72.00, 61.20, 15.0, 100, 0, 1, 30, 'ACTIVE', NOW(), NOW()),
 (3, 18, 84.00, 71.40, 15.0, 90, 0, 1, 30, 'ACTIVE', NOW(), NOW()),
@@ -219,9 +183,9 @@ VALUES
 (3, 20, 45.00, 38.25, 15.0, 70, 0, 1, 15, 'ACTIVE', NOW(), NOW()),
 (3, 21, 135.00, 114.75, 15.0, 45, 0, 1, 12, 'ACTIVE', NOW(), NOW()),
 (3, 22, 96.00, 93.10, 3.0, 50, 0, 1, 15, 'ACTIVE', NOW(), NOW()),
-(3, 24, 130.00, 126.10, 3.0, 0, 0, 1, 10, 'OUT_OF_STOCK', NOW(), NOW()), -- Out of stock test item
+(3, 24, 130.00, 126.10, 3.0, 0, 0, 1, 10, 'OUT_OF_STOCK', NOW(), NOW()),
 
--- Shop 4 Listings (Verma Super Mart)
+
 (4, 1, 315.00, 299.25, 5.0, 50, 0, 1, 15, 'ACTIVE', NOW(), NOW()),
 (4, 6, 495.00, 470.25, 5.0, 40, 0, 1, 10, 'ACTIVE', NOW(), NOW()),
 (4, 11, 145.00, 137.75, 5.0, 50, 0, 1, 15, 'ACTIVE', NOW(), NOW()),
@@ -233,7 +197,7 @@ VALUES
 (4, 26, 360.00, 316.80, 12.0, 40, 0, 1, 10, 'ACTIVE', NOW(), NOW()),
 (4, 27, 120.00, 105.60, 12.0, 60, 0, 1, 15, 'ACTIVE', NOW(), NOW()),
 
--- Shop 5 Listings (Gupta Provision & Household Store)
+
 (5, 29, 390.00, 335.40, 14.0, 50, 0, 1, 12, 'ACTIVE', NOW(), NOW()),
 (5, 30, 510.00, 438.60, 14.0, 40, 0, 1, 10, 'ACTIVE', NOW(), NOW()),
 (5, 31, 175.00, 150.50, 14.0, 65, 0, 1, 15, 'ACTIVE', NOW(), NOW()),
@@ -253,9 +217,6 @@ ON CONFLICT (shop_id, canonical_product_id) DO UPDATE SET
 SELECT setval('seller_listings_id_seq', (SELECT GREATEST(MAX(id), 100) FROM seller_listings));
 
 
--- ==============================================================================
--- 6. DATABASE: apnadda_order
--- ==============================================================================
 \connect apnadda_order;
 
 INSERT INTO orders (id, order_number, customer_user_id, customer_name, customer_phone, delivery_address_id, address_snapshot, overall_status, payment_method, payment_status, total_items_amount, total_delivery_amount, grand_total, created_at, updated_at)
@@ -292,9 +253,6 @@ SELECT setval('order_fulfillment_groups_id_seq', (SELECT GREATEST(MAX(id), 10) F
 SELECT setval('order_items_id_seq', (SELECT GREATEST(MAX(id), 10) FROM order_items));
 
 
--- ==============================================================================
--- 7. DATABASE: apnadda_payment
--- ==============================================================================
 \connect apnadda_payment;
 
 INSERT INTO payment_transactions (id, order_id, transaction_reference, amount, payment_method, status, simulated_mode, response_payload, created_at, updated_at)
@@ -309,9 +267,6 @@ ON CONFLICT (transaction_reference) DO UPDATE SET
 SELECT setval('payment_transactions_id_seq', (SELECT GREATEST(MAX(id), 10) FROM payment_transactions));
 
 
--- ==============================================================================
--- 8. DATABASE: apnadda_notification
--- ==============================================================================
 \connect apnadda_notification;
 
 INSERT INTO notifications (id, user_id, title, message, channel, type, is_read, created_at)
@@ -329,9 +284,6 @@ ON CONFLICT (id) DO UPDATE SET
 SELECT setval('notifications_id_seq', (SELECT GREATEST(MAX(id), 10) FROM notifications));
 
 
--- ==============================================================================
--- 9. DATABASE: apnadda_admin
--- ==============================================================================
 \connect apnadda_admin;
 
 INSERT INTO admin_audit_logs (id, admin_user_id, admin_email, action, target_entity, target_id, details, created_at)
@@ -347,7 +299,3 @@ ON CONFLICT (id) DO UPDATE SET
     details = EXCLUDED.details;
 
 SELECT setval('admin_audit_logs_id_seq', (SELECT GREATEST(MAX(id), 10) FROM admin_audit_logs));
-
--- ==============================================================================
--- Seeding Finished Successfully
--- ==============================================================================

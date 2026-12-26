@@ -1,6 +1,3 @@
--- ==============================================================================
--- 09_admin.sql - Database: apnadda_admin
--- ==============================================================================
 INSERT INTO admin_audit_logs (id, admin_user_id, admin_email, action, target_entity, target_id, details, created_at)
 VALUES
 (1, 1, 'admin@example.test', 'SELLER_APPROVED', 'Shop', '1', 'Approved [Demo] Aggarwal Daily Needs & Provisions (PIN 110001, CP)', NOW() - INTERVAL '5 days'),

@@ -1,6 +1,3 @@
--- ==============================================================================
--- 08_notification.sql - Database: apnadda_notification
--- ==============================================================================
 INSERT INTO notifications (id, user_id, title, message, channel, type, is_read, created_at)
 VALUES
 (1, 8, 'Order Confirmed', 'Your order #ORD-2026-1001 has been confirmed by Aggarwal Daily Needs.', 'IN_APP', 'ORDER_UPDATE', true, NOW() - INTERVAL '2 hours'),

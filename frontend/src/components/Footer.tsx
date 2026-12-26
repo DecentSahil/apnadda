@@ -7,7 +7,7 @@ export const Footer: React.FC = () => {
   return (
     <footer style={{ backgroundColor: '#ffffff', borderTop: '1px solid var(--border)', marginTop: '3rem', padding: '2.5rem 0 1.5rem' }}>
       <div className="container">
-        
+
         <div style={{
           display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
           gap: '1.25rem', paddingBottom: '2rem', borderBottom: '1px solid var(--border)',

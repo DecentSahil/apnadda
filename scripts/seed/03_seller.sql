@@ -1,6 +1,3 @@
--- ==============================================================================
--- 03_seller.sql - Database: apnadda_seller
--- ==============================================================================
 INSERT INTO shops (id, seller_user_id, shop_name, description, shop_category, contact_phone, contact_email, address_line, locality, city, state, postal_code, latitude, longitude, delivery_radius_km, status, min_order_amount, base_delivery_fee, free_delivery_threshold, delivery_available, pickup_available, opening_time, closing_time, open_today, created_at, updated_at)
 VALUES
 (1, 2, '[Demo] Aggarwal Daily Needs & Provisions', '[Development Demo Store] Simulated neighborhood store for testing discovery & price comparison in Connaught Place.', 'Grocery', '9810011001', 'aggarwal.cp@apnadda.local', '14, Shankar Market, Outer Circle, Connaught Place', 'Connaught Place', 'New Delhi', 'Delhi', '110001', 28.6315, 77.2205, 6.0, 'ACTIVE', 100.00, 30.00, 499.00, true, true, '08:00', '21:30', true, NOW(), NOW()),

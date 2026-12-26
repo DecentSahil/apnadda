@@ -144,7 +144,7 @@ public class DataInitializer implements CommandLineRunner {
             log.info("Initialized {} canonical products", products.size());
         }
 
-        // Backfill default ProductVariant for any existing CanonicalProduct without variants
+
         int backfilled = 0;
         for (CanonicalProduct p : productRepository.findAll()) {
             if (p.getVariants() == null || p.getVariants().isEmpty()) {

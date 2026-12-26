@@ -52,7 +52,7 @@ export const Navbar: React.FC = () => {
         boxShadow: 'var(--shadow-sm)'
       }}>
         <div className="container hide-mobile" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: '70px', gap: '1rem' }}>
-          
+
           <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flexShrink: 0 }}>
             <Link to="/" style={{ textDecoration: 'none' }}>
               <BrandLogo size="md" />
@@ -452,4 +452,3 @@ export const Navbar: React.FC = () => {
     </>
   );
 };
-

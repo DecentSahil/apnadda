@@ -1,4 +1,3 @@
--- ApnaDda Multi-Service PostgreSQL Initialization Script
 CREATE DATABASE apnadda_auth;
 CREATE DATABASE apnadda_user;
 CREATE DATABASE apnadda_seller;

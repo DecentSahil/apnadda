@@ -49,22 +49,22 @@ export const AdminDashboardPage: React.FC = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [actionMsg, setActionMsg] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
-  // Sellers filters
+
   const [sellerQuery, setSellerQuery] = useState('');
   const [sellerStatusFilter, setSellerStatusFilter] = useState<string>('ALL');
 
-  // Rejection modal state
+
   const [rejectingShop, setRejectingShop] = useState<Shop | null>(null);
   const [rejectionReason, setRejectionReason] = useState(REJECTION_PRESETS[0]);
   const [submittingReject, setSubmittingReject] = useState(false);
 
-  // Catalog filters & form toggle
+
   const [catalogQuery, setCatalogQuery] = useState('');
   const [catalogCategoryFilter, setCatalogCategoryFilter] = useState('ALL');
   const [catalogStatusFilter, setCatalogStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
   const [showProductForm, setShowProductForm] = useState(false);
 
-  // Catalog form state
+
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [prodName, setProdName] = useState('');
   const [prodBrand, setProdBrand] = useState('');
@@ -86,7 +86,7 @@ export const AdminDashboardPage: React.FC = () => {
   const [uploadingImage, setUploadingImage] = useState(false);
   const [savingProduct, setSavingProduct] = useState(false);
 
-  // Audit filter
+
   const [auditQuery, setAuditQuery] = useState('');
 
   const loadAdminData = async (isRefresh = false) => {
@@ -357,7 +357,7 @@ export const AdminDashboardPage: React.FC = () => {
 
   return (
     <div className="container dashboard-shell fade-in">
-      {/* Hero Header */}
+
       <div className="dashboard-hero">
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
           <div className="dashboard-hero-icon" style={{ backgroundColor: '#f3e8ff', color: 'var(--accent-purple)' }}>
@@ -382,7 +382,7 @@ export const AdminDashboardPage: React.FC = () => {
         </button>
       </div>
 
-      {/* Dismissible Alert Banner */}
+
       {actionMsg && (
         <div className={`alert-banner ${actionMsg.type}`}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
@@ -400,7 +400,7 @@ export const AdminDashboardPage: React.FC = () => {
         </div>
       )}
 
-      {/* KPI Summary Cards */}
+
       <div className="kpi-grid">
         <div className="kpi-card">
           <div>
@@ -451,7 +451,7 @@ export const AdminDashboardPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Navigation Tabs */}
+
       <div className="tab-bar">
         <button
           onClick={() => setActiveTab('PENDING_SELLERS')}
@@ -487,7 +487,7 @@ export const AdminDashboardPage: React.FC = () => {
         </button>
       </div>
 
-      {/* TAB 1: Pending Sellers */}
+
       {activeTab === 'PENDING_SELLERS' && (
         <div>
           {pendingShops.length === 0 ? (
@@ -547,7 +547,7 @@ export const AdminDashboardPage: React.FC = () => {
         </div>
       )}
 
-      {/* Rejection Modal */}
+
       {rejectingShop && createPortal(
         <div
           className="modal-backdrop"
@@ -615,7 +615,7 @@ export const AdminDashboardPage: React.FC = () => {
         document.body
       )}
 
-      {/* TAB 2: All Sellers */}
+
       {activeTab === 'ALL_SELLERS' && (
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem' }}>
@@ -699,7 +699,7 @@ export const AdminDashboardPage: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 3: Catalog Management */}
+
       {activeTab === 'CATALOG' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
           {showProductForm && (
@@ -998,7 +998,7 @@ export const AdminDashboardPage: React.FC = () => {
             </>
           )}
 
-          {/* Canonical Products List */}
+
           <div className="card" style={{ padding: '1.25rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem' }}>
               <div>
@@ -1121,7 +1121,7 @@ export const AdminDashboardPage: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 4: Audit History */}
+
       {activeTab === 'AUDIT' && (
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem' }}>

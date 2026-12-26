@@ -103,7 +103,7 @@ export const OrderDetailPage: React.FC = () => {
 
   return (
     <div className="container fade-in" style={{ padding: '2rem 1rem', maxWidth: '800px' }}>
-      
+
       <Link to="/orders" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '1.25rem' }}>
         <ArrowLeft size={16} /> All Orders
       </Link>

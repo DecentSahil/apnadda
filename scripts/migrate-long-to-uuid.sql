@@ -1,10 +1,3 @@
--- ==============================================================================
--- Idempotent Migration: Convert BIGINT (Long) IDs & Foreign Keys to UUID
--- Across all 10 ApnaDda PostgreSQL databases using deterministic md5() UUIDs
--- so cross-service references remain 100% consistent.
--- ==============================================================================
-
--- 1. apnadda_auth
 \connect apnadda_auth;
 DO $$
 BEGIN
@@ -15,7 +8,7 @@ BEGIN
     END IF;
 END $$;
 
--- 2. apnadda_user
+
 \connect apnadda_user;
 DO $$
 BEGIN
@@ -32,7 +25,7 @@ BEGIN
     END IF;
 END $$;
 
--- 3. apnadda_seller
+
 \connect apnadda_seller;
 DO $$
 DECLARE
@@ -61,7 +54,7 @@ BEGIN
     END IF;
 END $$;
 
--- 4. apnadda_catalog
+
 \connect apnadda_catalog;
 DO $$
 DECLARE
@@ -97,7 +90,7 @@ BEGIN
     END IF;
 END $$;
 
--- 5. apnadda_inventory
+
 \connect apnadda_inventory;
 DO $$
 BEGIN
@@ -117,7 +110,7 @@ BEGIN
     END IF;
 END $$;
 
--- 6. apnadda_cart
+
 \connect apnadda_cart;
 DO $$
 BEGIN
@@ -134,7 +127,7 @@ BEGIN
     END IF;
 END $$;
 
--- 7. apnadda_order
+
 \connect apnadda_order;
 DO $$
 DECLARE
@@ -201,7 +194,7 @@ BEGIN
     END IF;
 END $$;
 
--- 8. apnadda_payment
+
 \connect apnadda_payment;
 DO $$
 BEGIN
@@ -215,7 +208,7 @@ BEGIN
     END IF;
 END $$;
 
--- 9. apnadda_notification
+
 \connect apnadda_notification;
 DO $$
 BEGIN
@@ -229,7 +222,7 @@ BEGIN
     END IF;
 END $$;
 
--- 10. apnadda_admin
+
 \connect apnadda_admin;
 DO $$
 BEGIN

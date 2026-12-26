@@ -36,7 +36,7 @@ export const LoginPage: React.FC = () => {
   return (
     <div className="container fade-in" style={{ padding: 'clamp(2rem, 5vw, 4rem) 1rem', display: 'flex', justifyContent: 'center' }}>
       <div className="card" style={{ width: '100%', maxWidth: '420px', padding: 'clamp(1.25rem, 4vw, 2rem)' }}>
-        
+
         <div style={{ textAlign: 'center', marginBottom: '1.75rem' }}>
           <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.6rem' }}>
             <BrandLogo size="md" />

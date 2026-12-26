@@ -1,6 +1,3 @@
--- ==============================================================================
--- 06_order.sql - Database: apnadda_order
--- ==============================================================================
 INSERT INTO orders (id, order_number, customer_user_id, customer_name, customer_phone, delivery_address_id, address_snapshot, overall_status, payment_method, payment_status, total_items_amount, total_delivery_amount, grand_total, created_at, updated_at)
 VALUES
 (1, 'ORD-2026-1001', 8, 'Rohan Mehta', '9871100111', 1, 'Flat 4B, Regal Chambers, Connaught Circus, Connaught Place, New Delhi 110001', 'CONFIRMED', 'ONLINE_SIMULATED', 'COMPLETED', 407.70, 30.00, 437.70, NOW() - INTERVAL '2 hours', NOW()),

@@ -1,6 +1,3 @@
--- ==============================================================================
--- 02_user.sql - Database: apnadda_user
--- ==============================================================================
 INSERT INTO user_profiles (user_id, full_name, email, phone, default_postal_code, default_locality, preferred_latitude, preferred_longitude, created_at, updated_at)
 VALUES
 (8, 'Rohan Mehta', 'customer1@apnadda.local', '9871100111', '110001', 'Connaught Place', 28.6320, 77.2185, NOW(), NOW()),

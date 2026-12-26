@@ -68,7 +68,7 @@ export const HomePage: React.FC = () => {
           </div>
         </div>
       )}
-      
+
       <section style={{
         background: 'linear-gradient(135deg, #064e3b 0%, #059669 50%, #047857 100%)',
         color: '#ffffff', padding: 'clamp(2rem, 4vw, 3.25rem) 0', position: 'relative', overflow: 'hidden'

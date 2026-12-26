@@ -1,6 +1,3 @@
--- ==============================================================================
--- 04_catalog.sql - Database: apnadda_catalog
--- ==============================================================================
 INSERT INTO categories (id, name, description, icon_url) VALUES
 (1, 'Atta, Flours & Sooji', 'Fresh grains and whole flours', 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=200'),
 (2, 'Rice, Dals & Pulses', 'Basmati rice, toor dal, moong, and chana', 'https://images.unsplash.com/photo-1586201375761-83865001e31c?w=200'),

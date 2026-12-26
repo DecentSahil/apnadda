@@ -1,11 +1,9 @@
-# Compiled class files & Maven outputs
 **/target/
 *.class
 *.jar
 *.war
 *.ear
 
-# Node / Frontend
 frontend/node_modules/
 frontend/dist/
 frontend/.vite/
@@ -17,7 +15,6 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
-# Environment, Secrets & Certificates (keep .env.example)
 .env
 .env.*
 !.env.example
@@ -28,20 +25,17 @@ pnpm-debug.log*
 *.jks
 *.keystore
 
-# Local embedded databases & logs
 *.mv.db
 *.trace.db
 *.h2.db
 logs/
 tmp/
 
-# IDE & OS files
 .idea/
 *.iml
 .vscode/
 .DS_Store
 Thumbs.db
 
-# Local runtime uploads & backups
 uploads/
 db-backup/

@@ -438,7 +438,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   }
 }
 
-/* Shared Dashboard & Form Polish */
+
 .dashboard-shell {
   padding: 1.75rem 1rem 3rem;
 }
@@ -732,4 +732,3 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   align-items: center;
   justify-content: center;
 }
-

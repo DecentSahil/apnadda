@@ -1,20 +1,20 @@
 export type Role = 'CUSTOMER' | 'SELLER' | 'ADMIN';
 
-export type SellerStatus = 
-  | 'REGISTERED' 
-  | 'PROFILE_INCOMPLETE' 
-  | 'PENDING_VERIFICATION' 
-  | 'APPROVED' 
-  | 'ACTIVE' 
-  | 'REJECTED' 
+export type SellerStatus =
+  | 'REGISTERED'
+  | 'PROFILE_INCOMPLETE'
+  | 'PENDING_VERIFICATION'
+  | 'APPROVED'
+  | 'ACTIVE'
+  | 'REJECTED'
   | 'SUSPENDED';
 
-export type OrderStatus = 
-  | 'PENDING' 
-  | 'CONFIRMED' 
-  | 'PROCESSING' 
-  | 'SHIPPED' 
-  | 'DELIVERED' 
+export type OrderStatus =
+  | 'PENDING'
+  | 'CONFIRMED'
+  | 'PROCESSING'
+  | 'SHIPPED'
+  | 'DELIVERED'
   | 'CANCELLED';
 
 export interface User {

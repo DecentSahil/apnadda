@@ -75,11 +75,11 @@ export const CartPage: React.FC = () => {
       </p>
 
       <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', alignItems: 'flex-start' }}>
-        
+
         <div style={{ flex: '1 1 340px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '1.25rem', width: '100%' }}>
           {cart.sellerGroups.map(group => (
             <div key={group.shopId} className="card" style={{ padding: '1.25rem', border: '1.5px solid var(--border)' }}>
-              
+
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', paddingBottom: '0.75rem', borderBottom: '1px solid var(--border)', flexWrap: 'wrap', gap: '0.5rem' }}>
                 <Link to={`/shops/${group.shopId}`} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', textDecoration: 'none' }}>
                   <Store size={18} color="var(--primary)" />

@@ -42,7 +42,7 @@
 
     <dependencyManagement>
         <dependencies>
-            <!-- Spring Boot Dependencies BOM -->
+
             <dependency>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-dependencies</artifactId>
@@ -51,7 +51,7 @@
                 <scope>import</scope>
             </dependency>
 
-            <!-- Spring Cloud Dependencies BOM -->
+
             <dependency>
                 <groupId>org.springframework.cloud</groupId>
                 <artifactId>spring-cloud-dependencies</artifactId>
@@ -60,7 +60,7 @@
                 <scope>import</scope>
             </dependency>
 
-            <!-- JWT -->
+
             <dependency>
                 <groupId>io.jsonwebtoken</groupId>
                 <artifactId>jjwt-api</artifactId>
@@ -79,14 +79,14 @@
                 <scope>runtime</scope>
             </dependency>
 
-            <!-- OpenAPI Docs -->
+
             <dependency>
                 <groupId>org.springdoc</groupId>
                 <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
                 <version>${springdoc.version}</version>
             </dependency>
 
-            <!-- ApnaDda Common Library -->
+
             <dependency>
                 <groupId>com.apnadda</groupId>
                 <artifactId>common-library</artifactId>

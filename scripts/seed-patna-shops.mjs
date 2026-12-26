@@ -10,12 +10,12 @@ function psql(db, sql) {
 
 console.log('--- Adding Patna demo sellers and shops ---');
 
-// 1. Auth Service: create sellers
+
 const seller1Exists = psql('apnadda_auth', "SELECT COUNT(*) FROM users WHERE email = 'seller_patna1@apnadda.local';");
 if (seller1Exists.includes('0')) {
   psql('apnadda_auth', `
     INSERT INTO users (email, password, full_name, phone, role, active, created_at, updated_at)
-    VALUES 
+    VALUES
     ('seller_patna1@apnadda.local', '$2a$10$7EzZl9sFv8UaLq9jN1iH8uXFqO3g1iH1v2k3l4m5n6o7p8q9r0s1t', 'Sunil Kumar Sinha', '9835011001', 'SELLER', true, NOW(), NOW()),
     ('seller_patna2@apnadda.local', '$2a$10$7EzZl9sFv8UaLq9jN1iH8uXFqO3g1iH1v2k3l4m5n6o7p8q9r0s1t', 'Praveen Yadav', '9835022002', 'SELLER', true, NOW(), NOW());
   `);
@@ -28,7 +28,7 @@ const user2Id = Number(user2IdRaw.trim().split('\n')[2]);
 
 console.log(`Patna seller IDs in auth: ${user1Id}, ${user2Id}`);
 
-// 2. Seller Service: create shops
+
 const shop1Exists = psql('apnadda_seller', "SELECT COUNT(*) FROM shops WHERE shop_name LIKE '%Patna Central%';");
 let shop7Id, shop8Id;
 
@@ -47,7 +47,7 @@ shop7Id = Number(shop7Raw.trim().split('\n')[2]);
 shop8Id = Number(shop8Raw.trim().split('\n')[2]);
 console.log(`Patna shop IDs: ${shop7Id}, ${shop8Id}`);
 
-// Add serviceable postal codes
+
 psql('apnadda_seller', `
   DELETE FROM shop_serviceable_pin_codes WHERE shop_id IN (${shop7Id}, ${shop8Id});
   INSERT INTO shop_serviceable_pin_codes (shop_id, postal_code) VALUES
@@ -63,7 +63,7 @@ psql('apnadda_seller', `
 `);
 console.log('Serviceable PIN codes configured for Patna shops.');
 
-// 3. Inventory Service: seed listings for all 36 canonical products
+
 console.log('--- Step 3: Seeding listings for Patna shops ---');
 const canonRaw = psql('apnadda_catalog', 'SELECT id, mrp FROM (VALUES (1,315.0),(2,510.0),(3,245.0),(4,40.0),(5,68.0),(6,495.0),(7,475.0),(8,185.0),(9,160.0),(10,115.0),(11,145.0),(12,160.0),(13,180.0),(14,620.0),(15,635.0),(16,275.0),(17,72.0),(18,84.0),(19,92.0),(20,45.0),(21,135.0),(22,96.0),(23,80.0),(24,130.0),(25,320.0),(26,360.0),(27,120.0),(28,28.0),(29,390.0),(30,510.0),(31,175.0),(32,215.0),(33,225.0),(34,210.0),(35,195.0),(36,375.0)) AS t(id, mrp);');
 

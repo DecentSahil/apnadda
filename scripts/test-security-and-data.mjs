@@ -1,7 +1,3 @@
-/**
- * ApnaDDA Security and Data Consistency Audit Test Suite
- */
-
 const GATEWAY_URL = 'http://localhost:8080/api/v1';
 
 async function testSuite() {
@@ -22,9 +18,7 @@ async function testSuite() {
     }
   }
 
-  // -----------------------------------------------------------
-  // Test 1: Address Endpoint Protection (Unauthenticated)
-  // -----------------------------------------------------------
+
   console.log('1. Testing Unauthenticated Access to Customer Address...');
   try {
     const res = await fetch(`${GATEWAY_URL}/users/addresses/10`, {
@@ -39,9 +33,7 @@ async function testSuite() {
     assert(false, 'Unauthenticated address request rejected', e.message);
   }
 
-  // -----------------------------------------------------------
-  // Test 2: Authenticate Customers
-  // -----------------------------------------------------------
+
   console.log('\n2. Authenticating Demo Customers...');
   let cust1Token = null;
   let cust2Token = null;
@@ -78,9 +70,7 @@ async function testSuite() {
     assert(false, 'Customer authentication', e.message);
   }
 
-  // -----------------------------------------------------------
-  // Test 3: Cross-Tenant Address Access (Unauthorized)
-  // -----------------------------------------------------------
+
   console.log('\n3. Testing Cross-Tenant Authorization (Customer 2 -> Customer 1 address)...');
   try {
     const res = await fetch(`${GATEWAY_URL}/users/addresses/${cust1AddressId}`, {
@@ -95,9 +85,7 @@ async function testSuite() {
     assert(false, 'Cross-tenant access rejected', e.message);
   }
 
-  // -----------------------------------------------------------
-  // Test 4: Authorized Owner Address Access
-  // -----------------------------------------------------------
+
   console.log('\n4. Testing Legitimate Owner Address Access (Customer 1 -> Customer 1 address)...');
   try {
     const res = await fetch(`${GATEWAY_URL}/users/addresses/${cust1AddressId}`, {
@@ -113,9 +101,7 @@ async function testSuite() {
     assert(false, 'Owner access allowed', e.message);
   }
 
-  // -----------------------------------------------------------
-  // Test 5: Admin Authentication with Reserved Domain
-  // -----------------------------------------------------------
+
   console.log('\n5. Testing Admin Authentication (admin@example.test)...');
   let adminToken = null;
   try {
@@ -135,9 +121,7 @@ async function testSuite() {
     assert(false, 'Admin authentication', e.message);
   }
 
-  // -----------------------------------------------------------
-  // Test 6: Old Admin Email Invalidation
-  // -----------------------------------------------------------
+
   console.log('\n6. Testing Invalidation of Old Admin Email (admin@apnadda.com)...');
   try {
     const res = await fetch(`${GATEWAY_URL}/auth/login`, {
@@ -154,9 +138,7 @@ async function testSuite() {
     assert(false, 'Old admin email rejected', e.message);
   }
 
-  // -----------------------------------------------------------
-  // Test 7: Admin Privileged Address Access (Support / Audit)
-  // -----------------------------------------------------------
+
   console.log('\n7. Testing Admin Access to User Address (Support/Operations)...');
   try {
     const res = await fetch(`${GATEWAY_URL}/users/addresses/${cust1AddressId}`, {
@@ -172,9 +154,7 @@ async function testSuite() {
     assert(false, 'Admin address access', e.message);
   }
 
-  // -----------------------------------------------------------
-  // Test 8: Hyperlocal Discovery & Demo Shop Prefix Verification
-  // -----------------------------------------------------------
+
   console.log('\n8. Testing Hyperlocal Discovery & [Demo] Shop Demarcation...');
   try {
     const res = await fetch(
@@ -183,16 +163,14 @@ async function testSuite() {
     const body = await res.json();
     const shops = body.data || [];
     assert(shops.length > 0, `Nearby shops found in CP area: ${shops.length}`);
-    
+
     const allDemoTagged = shops.every(s => s.shopName.startsWith('[Demo]'));
     assert(allDemoTagged, 'All returned development shops carry [Demo] prefix in shopName');
   } catch (e) {
     assert(false, 'Nearby shops verification', e.message);
   }
 
-  // -----------------------------------------------------------
-  // Test 9: Catalog Categories & Canonical Products Integrity
-  // -----------------------------------------------------------
+
   console.log('\n9. Testing Canonical Catalog Integrity...');
   try {
     const catRes = await fetch(`${GATEWAY_URL}/catalog/categories`);
@@ -209,9 +187,7 @@ async function testSuite() {
     assert(false, 'Catalog integrity', e.message);
   }
 
-  // -----------------------------------------------------------
-  // Summary
-  // -----------------------------------------------------------
+
   console.log('\n========================================================');
   console.log(`🏁 Test Results: ${passedTests}/${totalTests} Passed (${Math.round((passedTests / totalTests) * 100)}%)`);
   console.log('========================================================\n');

@@ -1,11 +1,3 @@
-/**
- * ApnaDDA Marketplace Verified Data Seeder
- * 
- * Populates real, verified Indian FMCG products, realistic Delhi shops (Connaught Place, Karol Bagh,
- * Paharganj, Lajpat Nagar), competitive inventory listings, demo accounts, customer addresses,
- * and test orders through the API Gateway (port 8080).
- */
-
 const GATEWAY_URL = 'http://localhost:8080/api/v1';
 
 const BASE_URLS = {
@@ -23,9 +15,6 @@ const DEMO_PASSWORD = process.env.APNADDA_DEMO_PASSWORD || 'Password@123';
 const ADMIN_EMAIL = process.env.APNADDA_ADMIN_EMAIL || 'admin@example.test';
 const ADMIN_PASSWORD = process.env.APNADDA_ADMIN_PASSWORD || 'Admin@123';
 
-// -------------------------------------------------------------
-// 1. DATA DEFINITIONS
-// -------------------------------------------------------------
 
 const DEMO_SELLERS = [
   {
@@ -201,7 +190,7 @@ const DEMO_SELLERS = [
       closingTime: '20:00',
       openToday: true
     },
-    leavePending: true // For testing admin verification
+    leavePending: true
   }
 ];
 
@@ -259,9 +248,9 @@ const DEMO_CUSTOMERS = [
   }
 ];
 
-// Verified Indian FMCG Products
+
 const VERIFIED_PRODUCTS = [
-  // Atta, Flours & Sooji
+
   {
     name: 'Aashirvaad Superior MP Sharbati Atta 5 kg',
     brand: 'Aashirvaad',
@@ -323,7 +312,7 @@ const VERIFIED_PRODUCTS = [
     mrp: 68.00
   },
 
-  // Rice, Dals & Pulses
+
   {
     name: 'India Gate Basmati Rice Feast Rozzana 5 kg',
     brand: 'India Gate',
@@ -385,7 +374,7 @@ const VERIFIED_PRODUCTS = [
     mrp: 115.00
   },
 
-  // Edible Oils & Ghee
+
   {
     name: 'Fortune Sunlite Refined Sunflower Oil 1 L',
     brand: 'Fortune',
@@ -447,7 +436,7 @@ const VERIFIED_PRODUCTS = [
     mrp: 635.00
   },
 
-  // Dairy & Eggs
+
   {
     name: 'Amul Salted Butter 500 g',
     brand: 'Amul',
@@ -521,7 +510,7 @@ const VERIFIED_PRODUCTS = [
     mrp: 135.00
   },
 
-  // Snacks & Beverages
+
   {
     name: 'Maggi 2-Minute Masala Instant Noodles 420 g (Pack of 6)',
     brand: 'Nestle Maggi',
@@ -607,7 +596,7 @@ const VERIFIED_PRODUCTS = [
     mrp: 28.00
   },
 
-  // Cleaning & Household
+
   {
     name: 'Surf Excel Quick Wash Detergent Powder 2 kg',
     brand: 'Surf Excel',
@@ -669,7 +658,7 @@ const VERIFIED_PRODUCTS = [
     mrp: 225.00
   },
 
-  // Personal Care & Hygiene
+
   {
     name: 'Dettol Original Germ Protection Bathing Soap (125 g, Pack of 4)',
     brand: 'Dettol',
@@ -708,7 +697,7 @@ const VERIFIED_PRODUCTS = [
   }
 ];
 
-// Helper: HTTP POST / GET with JSON
+
 async function apiCall(url, method = 'GET', body = null, token = null) {
   const headers = { 'Content-Type': 'application/json' };
   if (token) headers['Authorization'] = `Bearer ${token}`;
@@ -726,21 +715,18 @@ async function apiCall(url, method = 'GET', body = null, token = null) {
   return json;
 }
 
-// -------------------------------------------------------------
-// 2. MAIN SEED RUNNER
-// -------------------------------------------------------------
 
 async function main() {
   console.log('========================================================');
   console.log('🚀 Starting ApnaDDA Marketplace Data Seeder');
   console.log('========================================================\n');
 
-  // Step 1: Ensure Admin & Login
+
   console.log('🔑 Step 1: Ensuring Admin account & authenticating...');
   try {
     await apiCall(`${BASE_URLS.auth}/seed-admin`, 'POST');
   } catch (e) {
-    // Already exists
+
   }
   const adminLogin = await apiCall(`${BASE_URLS.auth}/login`, 'POST', {
     email: ADMIN_EMAIL,
@@ -749,11 +735,11 @@ async function main() {
   const adminToken = adminLogin.data.token;
   console.log('   ✓ Admin authenticated successfully.\n');
 
-  // Step 2: Seed Canonical Products
-  console.log('📦 Step 2: Seeding Verified Canonical Products...');
-  const canonicalProductMap = new Map(); // barcode/name -> id
 
-  // First populate canonicalProductMap with all existing products
+  console.log('📦 Step 2: Seeding Verified Canonical Products...');
+  const canonicalProductMap = new Map();
+
+
   for (let id = 1; id <= 60; id++) {
     try {
       const p = await apiCall(`${BASE_URLS.catalog}/products/${id}`, 'GET');
@@ -762,7 +748,7 @@ async function main() {
         if (p.data.name) canonicalProductMap.set(p.data.name, p.data.id);
       }
     } catch (e) {
-      // Ignore not found
+
     }
   }
 
@@ -796,7 +782,7 @@ async function main() {
   }
   console.log(`   ✓ Active canonical products indexed: ${canonicalProductMap.size}\n`);
 
-  // Step 3: Register Demo Customers & Addresses
+
   console.log('👥 Step 3: Seeding Demo Customers and Addresses...');
   const customerTokens = [];
   for (const cust of DEMO_CUSTOMERS) {
@@ -818,13 +804,13 @@ async function main() {
       token = log.data.token;
     }
 
-    // Seed Address & retrieve address ID
+
     let addressId = null;
     try {
       const addrResp = await apiCall(`${BASE_URLS.user}/addresses`, 'POST', cust.address, token);
       addressId = addrResp.data?.id;
     } catch (e) {
-      // Fetch existing address
+
       try {
         const addrs = await apiCall(`${BASE_URLS.user}/addresses`, 'GET', null, token);
         if (addrs.data && addrs.data.length > 0) {
@@ -838,9 +824,9 @@ async function main() {
   }
   console.log('');
 
-  // Step 4: Register Demo Sellers, Create Shops, and Approve
+
   console.log('🏪 Step 4: Seeding Demo Sellers, Shops, and Admin Approvals...');
-  const activeShops = []; // { seller, token, shopId }
+  const activeShops = [];
 
   for (const item of DEMO_SELLERS) {
     let token = null;
@@ -861,7 +847,7 @@ async function main() {
       token = log.data.token;
     }
 
-    // Create / Update Shop
+
     let shopResp = null;
     try {
       shopResp = await apiCall(`${BASE_URLS.seller}/shop`, 'POST', item.shop, token);
@@ -872,12 +858,12 @@ async function main() {
 
     const shopId = shopResp.data.id;
 
-    // Submit for verification
+
     try {
       await apiCall(`${BASE_URLS.seller}/shop/me/submit-verification`, 'POST', null, token);
     } catch (e) {}
 
-    // Approve if not left pending
+
     if (!item.leavePending) {
       try {
         await apiCall(`${BASE_URLS.seller}/admin/${shopId}/approve`, 'PATCH', null, adminToken);
@@ -892,7 +878,7 @@ async function main() {
   }
   console.log(`\n   ✓ Total Active Shops Ready for Inventory: ${activeShops.length}\n`);
 
-  // Step 5: Seed Competitive Inventory Listings across Active Shops
+
   console.log('📊 Step 5: Seeding Competitive Inventory Listings...');
   let totalListingsCreated = 0;
 
@@ -904,7 +890,7 @@ async function main() {
     5: { 'Cleaning & Household': 0.14, 'Personal Care & Hygiene': 0.12, default: 0.06 }
   };
 
-  const shopListingMap = new Map(); // shopId -> array of created listing IDs
+  const shopListingMap = new Map();
 
   for (let i = 0; i < activeShops.length; i++) {
     const shop = activeShops[i];
@@ -920,7 +906,7 @@ async function main() {
 
       const discountRate = discountConfig[prod.category] || discountConfig.default;
       const sellingPrice = Math.round((prod.mrp * (1.0 - discountRate)) * 100) / 100;
-      
+
       const isOos = (shopIndex === 3 && prod.name.includes('Good Day'));
       const stockQuantity = isOos ? 0 : (25 + (canonicalId * 3) % 40);
 
@@ -934,17 +920,17 @@ async function main() {
           minOrderQuantity: 1,
           maxOrderQuantity: 15
         }, shop.token);
-        
+
         if (listingResp.data && listingResp.data.id) {
           listings.push(listingResp.data.id);
           totalListingsCreated++;
         }
       } catch (e) {
-        // If already exists, fetch shop listings to record ID
+
       }
     }
 
-    // If already seeded earlier, fetch existing listings
+
     if (listings.length === 0) {
       try {
         const existing = await apiCall(`${BASE_URLS.inventory}/listings/shop/${shop.shopId}`, 'GET');
@@ -961,7 +947,7 @@ async function main() {
 
   console.log(`\n   ✓ Total Active Listings in Market: ${totalListingsCreated}\n`);
 
-  // Step 6: Place Demonstration Test Orders
+
   console.log('🛒 Step 6: Creating Demonstration Test Orders...');
   try {
     const cust1 = customerTokens[0];
@@ -969,12 +955,12 @@ async function main() {
     const shop1Listings = shopListingMap.get(shop1.shopId) || [];
 
     if (shop1Listings.length >= 2 && cust1.addressId) {
-      // 1. Add items to cart
+
       await apiCall(`${BASE_URLS.cart}/clear`, 'DELETE', null, cust1.token).catch(() => {});
       await apiCall(`${BASE_URLS.cart}/items?listingId=${shop1Listings[0]}&quantity=1`, 'POST', null, cust1.token);
       await apiCall(`${BASE_URLS.cart}/items?listingId=${shop1Listings[1]}&quantity=2`, 'POST', null, cust1.token);
 
-      // 2. Checkout
+
       const orderRes = await apiCall(`${BASE_URLS.order}/checkout`, 'POST', {
         addressId: cust1.addressId,
         paymentMethod: 'ONLINE_SIMULATED',
@@ -985,7 +971,7 @@ async function main() {
     }
 
     const cust2 = customerTokens[1];
-    const shop3 = activeShops[2]; // Delhi Fresh Dairy
+    const shop3 = activeShops[2];
     const shop3Listings = shopListingMap.get(shop3.shopId) || [];
 
     if (shop3Listings.length >= 1 && cust2.addressId) {
@@ -1004,7 +990,7 @@ async function main() {
     console.log(`   ℹ Test order creation notice: ${e.message}`);
   }
 
-  // Step 7: Verify Discovery and Comparison Engine
+
   console.log('\n🔍 Step 7: Verifying Hyperlocal Discovery & Price Comparison via Gateway...');
   try {
     const nearbyShops = await apiCall(

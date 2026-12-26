@@ -42,7 +42,7 @@ export const SellerDashboardPage: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
-  // Shop profile form state
+
   const [shopName, setShopName] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('Grocery & Kirana');
@@ -64,17 +64,17 @@ export const SellerDashboardPage: React.FC = () => {
   const [pickupAvailable, setPickupAvailable] = useState(true);
   const [openToday, setOpenToday] = useState(true);
 
-  // Inventory filters & inline stock editing
+
   const [listingQuery, setListingQuery] = useState('');
   const [stockFilter, setStockFilter] = useState<'ALL' | 'IN_STOCK' | 'LOW_STOCK' | 'OUT_OF_STOCK'>('ALL');
   const [editingStockId, setEditingStockId] = useState<string | null>(null);
   const [editingStockVal, setEditingStockVal] = useState<number>(0);
   const [updatingStockId, setUpdatingStockId] = useState<string | null>(null);
 
-  // Orders filter
+
   const [orderFilter, setOrderFilter] = useState<'ALL' | 'NEEDS_ACTION' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED'>('ALL');
 
-  // Add listing modal state
+
   const [showAddListing, setShowAddListing] = useState(false);
   const [selectedCanonicalId, setSelectedCanonicalId] = useState<string | null>(null);
   const [selectedVariantId, setSelectedVariantId] = useState<string | null>(null);
@@ -331,7 +331,7 @@ export const SellerDashboardPage: React.FC = () => {
 
   return (
     <div className="container dashboard-shell fade-in">
-      {/* Hero Header */}
+
       <div className="dashboard-hero">
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
           <div className="dashboard-hero-icon" style={{ backgroundColor: 'var(--primary-light)', color: 'var(--primary)' }}>
@@ -370,7 +370,7 @@ export const SellerDashboardPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Dismissible Alert Banner */}
+
       {msg && (
         <div className={`alert-banner ${msg.type}`}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
@@ -388,7 +388,7 @@ export const SellerDashboardPage: React.FC = () => {
         </div>
       )}
 
-      {/* Onboarding & Status Banners */}
+
       {(!shop || shop.status === 'PROFILE_INCOMPLETE' || shop.status === 'REGISTERED') && (
         <div className="card" style={{ padding: '1.25rem', backgroundColor: 'var(--accent-amber-light)', borderColor: '#fcd34d', marginBottom: '1.5rem' }}>
           <div style={{ display: 'flex', gap: '0.85rem', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap' }}>

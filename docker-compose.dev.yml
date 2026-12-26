@@ -1,7 +1,3 @@
-# ==============================================================================
-# ApnaDda Development Compose Override
-# Usage: docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
-# ==============================================================================
 services:
   api-gateway:
     environment:

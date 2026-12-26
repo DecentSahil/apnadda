@@ -119,7 +119,7 @@ public class AuthService {
 
         User user = existing.getUser();
         if (existing.isRevoked()) {
-            // Token reuse detected: revoke all active refresh tokens for this user
+
             refreshTokenRepository.revokeAllByUserId(user.getId());
             throw new UnauthorizedException("Refresh token has been revoked");
         }

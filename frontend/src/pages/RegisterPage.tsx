@@ -42,7 +42,7 @@ export const RegisterPage: React.FC = () => {
   return (
     <div className="container fade-in" style={{ padding: 'clamp(1.5rem, 4vw, 3rem) 1rem', display: 'flex', justifyContent: 'center' }}>
       <div className="card" style={{ width: '100%', maxWidth: '480px', padding: 'clamp(1.25rem, 4vw, 2rem)' }}>
-        
+
         <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
           <h1 style={{ fontSize: '1.5rem', fontWeight: 800 }}>Create Your Account</h1>
           <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>

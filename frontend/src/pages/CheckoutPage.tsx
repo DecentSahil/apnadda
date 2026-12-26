@@ -122,7 +122,7 @@ export const CheckoutPage: React.FC = () => {
 
   return (
     <div className="container fade-in" style={{ padding: '2rem 1rem' }}>
-      
+
       <Link to="/cart" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '1.25rem' }}>
         <ArrowLeft size={16} /> Back to Cart
       </Link>
@@ -142,9 +142,9 @@ export const CheckoutPage: React.FC = () => {
       )}
 
       <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', alignItems: 'flex-start' }}>
-        
+
         <div style={{ flex: '1 1 300px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '1.5rem', width: '100%' }}>
-          
+
           <div className="card" style={{ padding: 'clamp(1rem, 3vw, 1.5rem)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>

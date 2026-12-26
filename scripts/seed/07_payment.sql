@@ -1,6 +1,3 @@
--- ==============================================================================
--- 07_payment.sql - Database: apnadda_payment
--- ==============================================================================
 INSERT INTO payment_transactions (id, order_id, transaction_reference, amount, payment_method, status, simulated_mode, response_payload, created_at, updated_at)
 VALUES
 (1, 1, 'TXN-SIM-20261001-A1', 437.70, 'ONLINE_SIMULATED', 'COMPLETED', true, '{"gateway":"SIMULATED_MOCK","code":"SUCCESS","bankRef":"SBIN002910"}', NOW() - INTERVAL '2 hours', NOW()),

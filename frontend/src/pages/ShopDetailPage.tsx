@@ -108,7 +108,7 @@ export const ShopDetailPage: React.FC = () => {
 
   return (
     <div className="container fade-in" style={{ padding: '2rem 1rem' }}>
-      
+
       <Link to="/" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '1.25rem' }}>
         <ArrowLeft size={16} /> Back to Marketplace
       </Link>
@@ -203,7 +203,7 @@ export const ShopDetailPage: React.FC = () => {
 
             return (
               <div key={l.id} className="card" style={{ padding: '1rem', display: 'flex', flexDirection: 'column' }}>
-                
+
                 <Link
                   to={compareUrl}
                   style={{
@@ -311,4 +311,3 @@ export const ShopDetailPage: React.FC = () => {
     </div>
   );
 };
-
