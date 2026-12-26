@@ -5,7 +5,7 @@ import { PaymentTransaction } from '../types';
 import { CreditCard, Smartphone, Landmark, ShieldCheck, X, CheckCircle2, AlertCircle } from 'lucide-react';
 
 interface PaymentGatewayModalProps {
-  orderId: number;
+  orderId: string;
   orderNumber: string;
   amount: number;
   transaction: PaymentTransaction;

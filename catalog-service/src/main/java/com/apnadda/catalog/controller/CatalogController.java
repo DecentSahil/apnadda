@@ -1,5 +1,6 @@
 package com.apnadda.catalog.controller;
 
+import java.util.UUID;
 import com.apnadda.catalog.entity.Category;
 import com.apnadda.catalog.service.CatalogService;
 import com.apnadda.catalog.storage.ImageStorageService;
@@ -43,7 +44,7 @@ public class CatalogController {
     }
 
     @GetMapping("/products/{id}")
-    public ResponseEntity<ApiResponse<CanonicalProductDto>> getProductById(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<CanonicalProductDto>> getProductById(@PathVariable UUID id) {
         CanonicalProductDto product = catalogService.getProductById(id);
         return ResponseEntity.ok(ApiResponse.success(product));
     }
@@ -57,7 +58,7 @@ public class CatalogController {
 
     @PutMapping("/products/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ApiResponse<CanonicalProductDto>> updateProduct(@PathVariable Long id, @RequestBody CanonicalProductDto dto) {
+    public ResponseEntity<ApiResponse<CanonicalProductDto>> updateProduct(@PathVariable UUID id, @RequestBody CanonicalProductDto dto) {
         CanonicalProductDto updated = catalogService.updateProduct(id, dto);
         return ResponseEntity.ok(ApiResponse.success("Product updated", updated));
     }
@@ -65,7 +66,7 @@ public class CatalogController {
     @PostMapping("/products/{productId}/variants")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<ProductVariantDto>> addVariant(
-            @PathVariable Long productId,
+            @PathVariable UUID productId,
             @RequestBody ProductVariantDto dto) {
         ProductVariantDto created = catalogService.addVariant(productId, dto);
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success("Variant added", created));
@@ -74,7 +75,7 @@ public class CatalogController {
     @PutMapping("/variants/{variantId}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<ProductVariantDto>> updateVariant(
-            @PathVariable Long variantId,
+            @PathVariable UUID variantId,
             @RequestBody ProductVariantDto dto) {
         ProductVariantDto updated = catalogService.updateVariant(variantId, dto);
         return ResponseEntity.ok(ApiResponse.success("Variant updated", updated));
@@ -82,7 +83,7 @@ public class CatalogController {
 
     @DeleteMapping("/variants/{variantId}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ApiResponse<Void>> deleteVariant(@PathVariable Long variantId) {
+    public ResponseEntity<ApiResponse<Void>> deleteVariant(@PathVariable UUID variantId) {
         catalogService.deleteVariant(variantId);
         return ResponseEntity.ok(ApiResponse.success("Variant deleted", null));
     }

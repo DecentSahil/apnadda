@@ -1,5 +1,6 @@
 package com.apnadda.order.client;
 
+import java.util.UUID;
 import com.apnadda.common.dto.AddressDto;
 import com.apnadda.common.dto.ApiResponse;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -11,5 +12,5 @@ import org.springframework.web.bind.annotation.RequestHeader;
 public interface UserClient {
 
     @GetMapping("/api/v1/users/addresses/{id}")
-    ApiResponse<AddressDto> getAddressById(@RequestHeader("Authorization") String token, @PathVariable("id") Long id);
+    ApiResponse<AddressDto> getAddressById(@RequestHeader("Authorization") String token, @PathVariable("id") UUID id);
 }

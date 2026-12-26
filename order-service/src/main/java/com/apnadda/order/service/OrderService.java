@@ -1,5 +1,6 @@
 package com.apnadda.order.service;
 
+import java.util.UUID;
 import com.apnadda.common.dto.*;
 import com.apnadda.common.enums.FulfillmentType;
 import com.apnadda.common.enums.OrderStatus;
@@ -12,6 +13,7 @@ import com.apnadda.common.exception.ResourceNotFoundException;
 import com.apnadda.common.security.UserPrincipal;
 import com.apnadda.order.client.CartClient;
 import com.apnadda.order.client.InventoryClient;
+import com.apnadda.order.client.PaymentClient;
 import com.apnadda.order.client.SellerClient;
 import com.apnadda.order.client.UserClient;
 import feign.FeignException;
@@ -25,6 +27,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -41,8 +44,9 @@ public class OrderService {
     private final UserClient userClient;
     private final InventoryClient inventoryClient;
     private final SellerClient sellerClient;
+    private final PaymentClient paymentClient;
 
-    private void verifyShopOwnership(Long shopId, UserPrincipal principal) {
+    private void verifyShopOwnership(UUID shopId, UserPrincipal principal) {
         if (principal == null) {
             throw new ForbiddenException("Authentication required to access shop orders.");
         }
@@ -67,7 +71,7 @@ public class OrderService {
     }
 
     @Transactional
-    public OrderDto checkout(Long userId, String email, CreateOrderRequest request, String bearerToken) {
+    public OrderDto checkout(UUID userId, String email, CreateOrderRequest request, String bearerToken) {
         ApiResponse<CartSummaryDto> cartResp = cartClient.getCart(bearerToken);
         if (cartResp == null || cartResp.getData() == null || cartResp.getData().getSellerGroups().isEmpty()) {
             throw new BadRequestException("Your cart is empty. Please add items before checkout.");
@@ -91,7 +95,7 @@ public class OrderService {
             }
         }
 
-        List<Map.Entry<Long, Integer>> reservedListings = new ArrayList<>();
+        List<Map.Entry<UUID, Integer>> reservedListings = new ArrayList<>();
         try {
             for (CartSellerGroupDto group : cart.getSellerGroups()) {
                 for (CartItemDto item : group.getItems()) {
@@ -103,7 +107,7 @@ public class OrderService {
                 }
             }
         } catch (Exception e) {
-            for (Map.Entry<Long, Integer> entry : reservedListings) {
+            for (Map.Entry<UUID, Integer> entry : reservedListings) {
                 try {
                     inventoryClient.releaseStock(bearerToken, entry.getKey(), entry.getValue());
                 } catch (Exception ignored) {}
@@ -112,7 +116,7 @@ public class OrderService {
         }
 
         String orderNum = "ORD-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"))
-                + "-" + (1000 + new Random().nextInt(9000));
+                + "-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
 
         Order order = Order.builder()
                 .orderNumber(orderNum)
@@ -127,23 +131,37 @@ public class OrderService {
                 .paymentStatus(PaymentStatus.PENDING)
                 .overallStatus(OrderStatus.CONFIRMED)
                 .totalItemsAmount(cart.getTotalItemsPrice())
-                .totalDeliveryAmount(cart.getTotalDeliveryFees())
-                .grandTotal(cart.getGrandTotal())
                 .build();
 
         List<FulfillmentGroup> fgList = new ArrayList<>();
+        BigDecimal actualTotalDelivery = BigDecimal.ZERO;
         for (CartSellerGroupDto group : cart.getSellerGroups()) {
             FulfillmentType pref = (request.getFulfillmentPreferences() != null && request.getFulfillmentPreferences().containsKey(group.getShopId()))
                     ? request.getFulfillmentPreferences().get(group.getShopId()) : FulfillmentType.DELIVERY;
+
+            if (pref == FulfillmentType.PICKUP && !group.isPickupAvailable()) {
+                releaseAll(bearerToken, reservedListings);
+                throw new BadRequestException("Store pickup is not available for shop: " + group.getShopName());
+            }
+            if (pref == FulfillmentType.DELIVERY && !group.isDeliveryAvailable()) {
+                releaseAll(bearerToken, reservedListings);
+                throw new BadRequestException("Home delivery is not available for shop: " + group.getShopName());
+            }
+
+            BigDecimal groupDeliveryFee = pref == FulfillmentType.PICKUP
+                    ? BigDecimal.ZERO
+                    : (group.getDeliveryFee() != null ? group.getDeliveryFee() : BigDecimal.ZERO);
+            BigDecimal groupSubtotal = group.getGroupSubtotal() != null ? group.getGroupSubtotal() : BigDecimal.ZERO;
+            actualTotalDelivery = actualTotalDelivery.add(groupDeliveryFee);
 
             FulfillmentGroup fg = FulfillmentGroup.builder()
                     .order(order)
                     .shopId(group.getShopId())
                     .shopName(group.getShopName())
                     .status(OrderStatus.CONFIRMED)
-                    .subtotal(group.getGroupSubtotal())
-                    .deliveryFee(group.getDeliveryFee())
-                    .groupTotal(group.getGroupTotal())
+                    .subtotal(groupSubtotal)
+                    .deliveryFee(groupDeliveryFee)
+                    .groupTotal(groupSubtotal.add(groupDeliveryFee))
                     .fulfillmentType(pref)
                     .estimatedDeliveryTime(LocalDateTime.now().plusHours(2))
                     .build();
@@ -170,14 +188,22 @@ public class OrderService {
             fg.setItems(items);
             fgList.add(fg);
         }
+        order.setTotalDeliveryAmount(actualTotalDelivery);
+        order.setGrandTotal(cart.getTotalItemsPrice().add(actualTotalDelivery));
         order.setFulfillmentGroups(fgList);
 
-        Order savedOrder = orderRepository.save(order);
-
-        for (Map.Entry<Long, Integer> entry : reservedListings) {
-            try {
-                inventoryClient.commitStock(bearerToken, entry.getKey(), entry.getValue());
-            } catch (Exception ignored) {}
+        Order savedOrder;
+        try {
+            savedOrder = orderRepository.save(order);
+            for (Map.Entry<UUID, Integer> entry : reservedListings) {
+                ApiResponse<Void> commitResp = inventoryClient.commitStock(bearerToken, entry.getKey(), entry.getValue());
+                if (commitResp != null && !commitResp.isSuccess()) {
+                    throw new BadRequestException(commitResp.getMessage() != null ? commitResp.getMessage() : "Failed to commit stock");
+                }
+            }
+        } catch (Exception e) {
+            releaseAll(bearerToken, reservedListings);
+            throw e instanceof BadRequestException ? (BadRequestException) e : new BadRequestException("Checkout failed: " + e.getMessage());
         }
 
         try {
@@ -187,13 +213,13 @@ public class OrderService {
         return mapToDto(savedOrder, address);
     }
 
-    public List<OrderDto> getCustomerOrders(Long userId) {
+    public List<OrderDto> getCustomerOrders(UUID userId) {
         return orderRepository.findByCustomerUserIdOrderByCreatedAtDesc(userId).stream()
                 .map(o -> mapToDto(o, null))
                 .collect(Collectors.toList());
     }
 
-    public OrderDto getOrderById(Long orderId, Long userId) {
+    public OrderDto getOrderById(UUID orderId, UUID userId) {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Order not found: " + orderId));
 
@@ -203,21 +229,33 @@ public class OrderService {
         return mapToDto(order, null);
     }
 
-    public List<FulfillmentGroupDto> getSellerFulfillmentGroups(Long shopId, UserPrincipal principal) {
+    public List<FulfillmentGroupDto> getSellerFulfillmentGroups(UUID shopId, UserPrincipal principal) {
         verifyShopOwnership(shopId, principal);
         return fulfillmentGroupRepository.findByShopIdOrderByCreatedAtDesc(shopId).stream()
                 .map(this::mapFgToDto)
                 .collect(Collectors.toList());
     }
 
+    private void releaseAll(String bearerToken, List<Map.Entry<UUID, Integer>> reservedListings) {
+        for (Map.Entry<UUID, Integer> entry : reservedListings) {
+            try {
+                inventoryClient.releaseStock(bearerToken, entry.getKey(), entry.getValue());
+            } catch (Exception ignored) {}
+        }
+    }
+
     @Transactional
-    public FulfillmentGroupDto updateFulfillmentGroupStatus(Long groupId, OrderStatus status, Long shopId, UserPrincipal principal) {
+    public FulfillmentGroupDto updateFulfillmentGroupStatus(UUID groupId, OrderStatus status, UUID shopId, UserPrincipal principal) {
         verifyShopOwnership(shopId, principal);
         FulfillmentGroup fg = fulfillmentGroupRepository.findById(groupId)
                 .orElseThrow(() -> new ResourceNotFoundException("Fulfillment group not found: " + groupId));
 
         if (!fg.getShopId().equals(shopId)) {
             throw new ForbiddenException("Unauthorized to modify order for another shop.");
+        }
+
+        if (fg.getStatus() == OrderStatus.DELIVERED || fg.getStatus() == OrderStatus.CANCELLED) {
+            throw new BadRequestException("Cannot change status of an already " + fg.getStatus() + " fulfillment group.");
         }
 
         fg.setStatus(status);
@@ -230,7 +268,9 @@ public class OrderService {
 
         if (allDelivered) {
             parent.setOverallStatus(OrderStatus.DELIVERED);
-            parent.setPaymentStatus(PaymentStatus.COMPLETED);
+            if (parent.getPaymentMethod() == PaymentMethod.CASH_ON_DELIVERY) {
+                parent.setPaymentStatus(PaymentStatus.COMPLETED);
+            }
             orderRepository.save(parent);
         } else if (allCancelled) {
             parent.setOverallStatus(OrderStatus.CANCELLED);
@@ -241,7 +281,7 @@ public class OrderService {
     }
 
     @Transactional
-    public OrderDto cancelOrder(Long orderId, Long userId, String reason) {
+    public OrderDto cancelOrder(UUID orderId, UUID userId, String reason, String bearerToken) {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Order not found: " + orderId));
 
@@ -258,8 +298,17 @@ public class OrderService {
         order.setUpdatedAt(LocalDateTime.now());
 
         for (FulfillmentGroup fg : order.getFulfillmentGroups()) {
-            fg.setStatus(OrderStatus.CANCELLED);
-            fg.setUpdatedAt(LocalDateTime.now());
+            if (fg.getStatus() != OrderStatus.CANCELLED) {
+                fg.setStatus(OrderStatus.CANCELLED);
+                fg.setUpdatedAt(LocalDateTime.now());
+                for (OrderItem oi : fg.getItems()) {
+                    try {
+                        inventoryClient.restoreStock(bearerToken, oi.getListingId(), oi.getQuantity());
+                    } catch (Exception e) {
+                        log.warn("Failed to restore stock for listing {} on order cancel: {}", oi.getListingId(), e.getMessage());
+                    }
+                }
+            }
         }
 
         Order saved = orderRepository.save(order);
@@ -267,12 +316,21 @@ public class OrderService {
     }
 
     @Transactional
-    public OrderDto updatePaymentStatus(Long orderId, Long userId, PaymentStatus paymentStatus) {
+    public OrderDto updatePaymentStatus(UUID orderId, UserPrincipal principal, PaymentStatus paymentStatus, String bearerToken) {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Order not found: " + orderId));
 
-        if (!order.getCustomerUserId().equals(userId)) {
-            throw new ForbiddenException("Unauthorized to update payment status for this order.");
+        if (principal.getRole() != Role.ADMIN) {
+            if (!order.getCustomerUserId().equals(principal.getId())) {
+                throw new ForbiddenException("Unauthorized to update payment status for this order.");
+            }
+            if (paymentStatus == PaymentStatus.COMPLETED) {
+                ApiResponse<PaymentDto> payResp = paymentClient.getPaymentByOrderId(bearerToken, orderId);
+                if (payResp == null || !payResp.isSuccess() || payResp.getData() == null
+                        || payResp.getData().getStatus() != PaymentStatus.COMPLETED) {
+                    throw new ForbiddenException("Payment has not been verified as completed.");
+                }
+            }
         }
 
         order.setPaymentStatus(paymentStatus);

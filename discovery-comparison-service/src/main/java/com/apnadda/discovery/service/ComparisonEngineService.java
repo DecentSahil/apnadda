@@ -1,5 +1,6 @@
 package com.apnadda.discovery.service;
 
+import java.util.UUID;
 import com.apnadda.common.dto.*;
 import com.apnadda.common.enums.ListingStatus;
 import com.apnadda.common.enums.SellerStatus;
@@ -26,8 +27,8 @@ public class ComparisonEngineService {
     private final SellerClient sellerClient;
     private final InventoryClient inventoryClient;
 
-    public PriceComparisonResultDto compareOffers(Long canonicalProductId,
-                                                  Long variantId,
+    public PriceComparisonResultDto compareOffers(UUID canonicalProductId,
+                                                  UUID variantId,
                                                   Double userLat,
                                                   Double userLng,
                                                   String postalCode,
@@ -44,7 +45,7 @@ public class ComparisonEngineService {
                 ? listingsResp.getData() : Collections.emptyList();
 
         ApiResponse<List<ShopDto>> shopsResp = sellerClient.getShops(null, null, null, null, null);
-        Map<Long, ShopDto> shopMap = (shopsResp != null && shopsResp.getData() != null)
+        Map<UUID, ShopDto> shopMap = (shopsResp != null && shopsResp.getData() != null)
                 ? shopsResp.getData().stream().collect(Collectors.toMap(ShopDto::getId, Function.identity(), (a, b) -> a))
                 : Collections.emptyMap();
 
@@ -54,7 +55,7 @@ public class ComparisonEngineService {
                 ? canonicalProduct.getVariants()
                 : Collections.emptyList();
 
-        Long selectedVariantId = variantId;
+        UUID selectedVariantId = variantId;
         if (selectedVariantId == null && !productVariants.isEmpty()) {
             selectedVariantId = productVariants.stream()
                     .filter(v -> listings.stream().anyMatch(l -> v.getId().equals(l.getVariantId())))
@@ -62,8 +63,8 @@ public class ComparisonEngineService {
                     .findFirst()
                     .orElse(productVariants.get(0).getId());
         }
-        Long defaultVariantId = !productVariants.isEmpty() ? productVariants.get(0).getId() : null;
-        Map<Long, ProductVariantDto> variantMap = productVariants.stream()
+        UUID defaultVariantId = !productVariants.isEmpty() ? productVariants.get(0).getId() : null;
+        Map<UUID, ProductVariantDto> variantMap = productVariants.stream()
                 .collect(Collectors.toMap(ProductVariantDto::getId, Function.identity(), (a, b) -> a));
 
         List<ProductOfferDto> offers = new ArrayList<>();
@@ -109,15 +110,15 @@ public class ComparisonEngineService {
             boolean meetsMin = shop.getMinOrderAmount() == null ||
                     listing.getSellingPrice().compareTo(shop.getMinOrderAmount()) >= 0;
 
-            BigDecimal deliveryFee = GeoUtils.
-                    computeDeliveryFee(
-                    distanceKm,
-                    shop.getBaseDeliveryFee(),
-                    shop.getFreeDeliveryThreshold(),
-                    listing.getSellingPrice()
-            );
+            BigDecimal deliveryFee = shop.isDeliveryAvailable()
+                    ? GeoUtils.computeDeliveryFee(
+                            distanceKm,
+                            shop.getBaseDeliveryFee(),
+                            shop.getFreeDeliveryThreshold(),
+                            listing.getSellingPrice())
+                    : BigDecimal.ZERO;
 
-            Long effVariantId = listing.getVariantId() != null ? listing.getVariantId() : selectedVariantId;
+            UUID effVariantId = listing.getVariantId() != null ? listing.getVariantId() : selectedVariantId;
             ProductVariantDto matchedVar = effVariantId != null ? variantMap.get(effVariantId) : null;
 
             ProductOfferDto offer = ProductOfferDto.builder()
@@ -150,13 +151,17 @@ public class ComparisonEngineService {
             ProductOfferDto lowestPriceOffer = offers.stream()
                     .filter(ProductOfferDto::isInStock)
                     .min(Comparator.comparing(ProductOfferDto::getProductPrice))
-                    .orElse(offers.get(0));
+                    .orElseGet(() -> offers.stream()
+                            .min(Comparator.comparing(ProductOfferDto::getProductPrice))
+                            .orElse(offers.get(0)));
             lowestPriceOffer.setLowestProductPrice(true);
 
             ProductOfferDto lowestTotalCostOffer = offers.stream()
                     .filter(ProductOfferDto::isInStock)
                     .min(Comparator.comparing(ProductOfferDto::getEstimatedTotalCost))
-                    .orElse(offers.get(0));
+                    .orElseGet(() -> offers.stream()
+                            .min(Comparator.comparing(ProductOfferDto::getEstimatedTotalCost))
+                            .orElse(offers.get(0)));
             lowestTotalCostOffer.setLowestTotalCost(true);
 
             ProductOfferDto nearestOffer = offers.stream()

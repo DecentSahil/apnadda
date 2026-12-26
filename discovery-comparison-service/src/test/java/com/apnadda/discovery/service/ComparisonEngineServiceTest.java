@@ -15,8 +15,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -24,6 +23,14 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class ComparisonEngineServiceTest {
+
+    private static final UUID PROD_ID = UUID.fromString("00000000-0000-0000-0000-000000000010");
+    private static final UUID SHOP_A_ID = UUID.fromString("00000000-0000-0000-0000-000000000101");
+    private static final UUID SHOP_B_ID = UUID.fromString("00000000-0000-0000-0000-000000000102");
+    private static final UUID LISTING_A_ID = UUID.fromString("00000000-0000-0000-0000-000000000501");
+    private static final UUID LISTING_B_ID = UUID.fromString("00000000-0000-0000-0000-000000000502");
+    private static final UUID VARIANT_500_ID = UUID.fromString("00000000-0000-0000-0000-000000000074");
+    private static final UUID VARIANT_1KG_ID = UUID.fromString("00000000-0000-0000-0000-000000000013");
 
     @Mock
     private CatalogClient catalogClient;
@@ -46,7 +53,7 @@ class ComparisonEngineServiceTest {
     @BeforeEach
     void setUp() {
         canonicalAtta = CanonicalProductDto.builder()
-                .id(10L)
+                .id(PROD_ID)
                 .name("Aashirvaad Superior MP Sharbati Atta 5 kg")
                 .brand("Aashirvaad")
                 .category("Atta, Flours & Sooji")
@@ -55,7 +62,7 @@ class ComparisonEngineServiceTest {
                 .build();
 
         shopA = ShopDto.builder()
-                .id(101L)
+                .id(SHOP_A_ID)
                 .shopName("Gupta Kirana Store")
                 .status(SellerStatus.ACTIVE)
                 .latitude(28.6139)
@@ -67,7 +74,7 @@ class ComparisonEngineServiceTest {
                 .build();
 
         shopB = ShopDto.builder()
-                .id(102L)
+                .id(SHOP_B_ID)
                 .shopName("Aggarwal Super Mart")
                 .status(SellerStatus.ACTIVE)
                 .latitude(28.6500)
@@ -79,9 +86,9 @@ class ComparisonEngineServiceTest {
                 .build();
 
         listingA = SellerListingDto.builder()
-                .id(501L)
-                .shopId(101L)
-                .canonicalProductId(10L)
+                .id(LISTING_A_ID)
+                .shopId(SHOP_A_ID)
+                .canonicalProductId(PROD_ID)
                 .mrp(BigDecimal.valueOf(350.00))
                 .sellingPrice(BigDecimal.valueOf(310.00))
                 .stockQuantity(20)
@@ -91,9 +98,9 @@ class ComparisonEngineServiceTest {
                 .build();
 
         listingB = SellerListingDto.builder()
-                .id(502L)
-                .shopId(102L)
-                .canonicalProductId(10L)
+                .id(LISTING_B_ID)
+                .shopId(SHOP_B_ID)
+                .canonicalProductId(PROD_ID)
                 .mrp(BigDecimal.valueOf(350.00))
                 .sellingPrice(BigDecimal.valueOf(295.00))
                 .stockQuantity(15)
@@ -105,66 +112,66 @@ class ComparisonEngineServiceTest {
 
     @Test
     void compareOffers_DifferentiatesLowestProductPriceVsLowestTotalCost() {
-        when(catalogClient.getProductById(10L)).thenReturn(ApiResponse.success(canonicalAtta));
-        when(inventoryClient.getProductListings(10L)).thenReturn(ApiResponse.success(Arrays.asList(listingA, listingB)));
+        when(catalogClient.getProductById(PROD_ID)).thenReturn(ApiResponse.success(canonicalAtta));
+        when(inventoryClient.getProductListings(PROD_ID)).thenReturn(ApiResponse.success(Arrays.asList(listingA, listingB)));
         when(sellerClient.getShops(any(), any(), any(), any(), any())).thenReturn(ApiResponse.success(Arrays.asList(shopA, shopB)));
 
         PriceComparisonResultDto result = comparisonService.compareOffers(
-                10L, null, 28.6139, 77.2090, "110001", 10.0, "LOWEST_PRICE"
+                PROD_ID, null, 28.6139, 77.2090, "110001", 10.0, "LOWEST_PRICE"
         );
 
         assertNotNull(result);
         assertEquals(2, result.getTotalEligibleOffers());
 
         assertEquals(0, new BigDecimal("295.00").compareTo(result.getLowestProductPrice()));
-        assertEquals(102L, result.getBestPriceOffer().getShopId());
+        assertEquals(SHOP_B_ID, result.getBestPriceOffer().getShopId());
         assertTrue(result.getBestPriceOffer().isLowestProductPrice());
 
-        assertEquals(101L, result.getBestTotalCostOffer().getShopId());
+        assertEquals(SHOP_A_ID, result.getBestTotalCostOffer().getShopId());
         assertEquals(0, new BigDecimal("310.00").compareTo(result.getLowestEstimatedTotalCost()));
         assertTrue(result.getBestTotalCostOffer().isLowestTotalCost());
 
-        assertEquals(101L, result.getNearestOffer().getShopId());
+        assertEquals(SHOP_A_ID, result.getNearestOffer().getShopId());
         assertTrue(result.getNearestOffer().isNearestShop());
     }
 
     @Test
     void compareOffers_RespectsDistanceRadius() {
-        when(catalogClient.getProductById(10L)).thenReturn(ApiResponse.success(canonicalAtta));
-        when(inventoryClient.getProductListings(10L)).thenReturn(ApiResponse.success(Arrays.asList(listingA, listingB)));
+        when(catalogClient.getProductById(PROD_ID)).thenReturn(ApiResponse.success(canonicalAtta));
+        when(inventoryClient.getProductListings(PROD_ID)).thenReturn(ApiResponse.success(Arrays.asList(listingA, listingB)));
         when(sellerClient.getShops(any(), any(), any(), any(), any())).thenReturn(ApiResponse.success(Arrays.asList(shopA, shopB)));
 
         PriceComparisonResultDto result = comparisonService.compareOffers(
-                10L, null, 28.6139, 77.2090, "110001", 2.0, "LOWEST_PRICE"
+                PROD_ID, null, 28.6139, 77.2090, "110001", 2.0, "LOWEST_PRICE"
         );
 
         assertNotNull(result);
         assertEquals(1, result.getTotalEligibleOffers());
-        assertEquals(101L, result.getOffers().get(0).getShopId());
+        assertEquals(SHOP_A_ID, result.getOffers().get(0).getShopId());
     }
 
     @Test
     void compareOffers_FiltersBySelectedVariantId() {
         ProductVariantDto variant500 = ProductVariantDto.builder()
-                .id(74L).label("500 gm").packageSize(BigDecimal.valueOf(500)).unit("gm").active(true).build();
+                .id(VARIANT_500_ID).label("500 gm").packageSize(BigDecimal.valueOf(500)).unit("gm").active(true).build();
         ProductVariantDto variant1Kg = ProductVariantDto.builder()
-                .id(13L).label("1 kg").packageSize(BigDecimal.valueOf(1)).unit("kg").active(true).build();
+                .id(VARIANT_1KG_ID).label("1 kg").packageSize(BigDecimal.valueOf(1)).unit("kg").active(true).build();
         canonicalAtta.setVariants(Arrays.asList(variant500, variant1Kg));
 
-        listingA.setVariantId(74L);
-        listingB.setVariantId(13L);
+        listingA.setVariantId(VARIANT_500_ID);
+        listingB.setVariantId(VARIANT_1KG_ID);
 
-        when(catalogClient.getProductById(10L)).thenReturn(ApiResponse.success(canonicalAtta));
-        when(inventoryClient.getProductListings(10L)).thenReturn(ApiResponse.success(Arrays.asList(listingA, listingB)));
+        when(catalogClient.getProductById(PROD_ID)).thenReturn(ApiResponse.success(canonicalAtta));
+        when(inventoryClient.getProductListings(PROD_ID)).thenReturn(ApiResponse.success(Arrays.asList(listingA, listingB)));
         when(sellerClient.getShops(any(), any(), any(), any(), any())).thenReturn(ApiResponse.success(Arrays.asList(shopA, shopB)));
 
         PriceComparisonResultDto result = comparisonService.compareOffers(
-                10L, 74L, 28.6139, 77.2090, "110001", 10.0, "LOWEST_PRICE"
+                PROD_ID, VARIANT_500_ID, 28.6139, 77.2090, "110001", 10.0, "LOWEST_PRICE"
         );
 
         assertNotNull(result);
         assertEquals(1, result.getTotalEligibleOffers());
-        assertEquals(74L, result.getOffers().get(0).getVariantId());
-        assertEquals(101L, result.getOffers().get(0).getShopId());
+        assertEquals(VARIANT_500_ID, result.getOffers().get(0).getVariantId());
+        assertEquals(SHOP_A_ID, result.getOffers().get(0).getShopId());
     }
 }

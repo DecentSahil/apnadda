@@ -10,11 +10,12 @@ import org.springframework.stereotype.Component;
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
+import java.util.UUID;
 
 @Component
 public class JwtUtils {
 
-    @Value("${jwt.secret:defaultSecretKeyForApnaDdaMarketplaceMustBeAtLeast256BitsLongForSecurity123456}")
+    @Value("${jwt.secret}")
     private String jwtSecret;
 
     @Value("${jwt.expiration-ms:86400000}")
@@ -24,13 +25,13 @@ public class JwtUtils {
         return Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
     }
 
-    public String generateToken(Long userId, String email, Role role) {
+    public String generateToken(UUID userId, String email, Role role) {
         Date now = new Date();
         Date expiryDate = new Date(now.getTime() + jwtExpirationMs);
 
         return Jwts.builder()
                 .subject(email)
-                .claim("userId", userId)
+                .claim("userId", userId != null ? userId.toString() : null)
                 .claim("role", role.name())
                 .issuedAt(now)
                 .expiration(expiryDate)
@@ -50,8 +51,9 @@ public class JwtUtils {
         return getClaimsFromToken(token).getSubject();
     }
 
-    public Long getUserIdFromToken(String token) {
-        return getClaimsFromToken(token).get("userId", Long.class);
+    public UUID getUserIdFromToken(String token) {
+        Object raw = getClaimsFromToken(token).get("userId");
+        return raw != null ? UUID.fromString(raw.toString()) : null;
     }
 
     public Role getRoleFromToken(String token) {

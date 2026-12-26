@@ -1,5 +1,6 @@
 package com.apnadda.common.dto;
 
+import java.util.UUID;
 import com.apnadda.common.enums.Role;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -15,7 +16,7 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @Builder
 public class UserDto {
-    private Long id;
+    private UUID id;
     private String email;
     private String fullName;
     private String phone;

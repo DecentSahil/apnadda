@@ -1,5 +1,6 @@
 package com.apnadda.catalog.service;
 
+import java.util.UUID;
 import com.apnadda.catalog.entity.CanonicalProduct;
 import com.apnadda.catalog.entity.Category;
 import com.apnadda.catalog.entity.ProductVariant;
@@ -9,6 +10,7 @@ import com.apnadda.catalog.repository.ProductVariantRepository;
 import com.apnadda.common.dto.CanonicalProductDto;
 import com.apnadda.common.dto.PageResponse;
 import com.apnadda.common.dto.ProductVariantDto;
+import com.apnadda.common.exception.BadRequestException;
 import com.apnadda.common.exception.ResourceNotFoundException;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
@@ -71,7 +73,7 @@ public class CatalogService {
     }
 
     @Transactional(readOnly = true)
-    public CanonicalProductDto getProductById(Long id) {
+    public CanonicalProductDto getProductById(UUID id) {
         CanonicalProduct product = productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Canonical product not found with id: " + id));
         return mapToDto(product);
@@ -79,30 +81,34 @@ public class CatalogService {
 
     @Transactional
     public CanonicalProductDto createProduct(CanonicalProductDto dto) {
+        if (dto.getName() == null || dto.getName().isBlank()
+                || dto.getBrand() == null || dto.getBrand().isBlank()
+                || dto.getCategory() == null || dto.getCategory().isBlank()) {
+            throw new BadRequestException("Product name, brand, and category are required.");
+        }
+
         if (dto.getBarcode() != null && !dto.getBarcode().isBlank()) {
             Optional<CanonicalProduct> byBarcode = productRepository.findByBarcode(dto.getBarcode().trim());
             if (byBarcode.isPresent()) {
                 return mapToDto(byBarcode.get());
             }
         }
-        if (dto.getName() != null && !dto.getName().isBlank()) {
-            Optional<CanonicalProduct> byName = productRepository.findByNameIgnoreCase(dto.getName().trim());
-            if (byName.isPresent()) {
-                return mapToDto(byName.get());
-            }
+        Optional<CanonicalProduct> byName = productRepository.findByNameIgnoreCase(dto.getName().trim());
+        if (byName.isPresent()) {
+            return mapToDto(byName.get());
         }
 
         CanonicalProduct product = CanonicalProduct.builder()
                 .name(dto.getName().trim())
                 .brand(dto.getBrand().trim())
                 .category(dto.getCategory().trim())
-                .subcategory(dto.getSubcategory())
+                .subcategory(dto.getSubcategory() != null ? dto.getSubcategory().trim() : null)
                 .description(dto.getDescription())
                 .unit(dto.getUnit())
                 .packageSize(dto.getPackageSize())
                 .barcode(dto.getBarcode())
                 .imageUrl(dto.getImageUrl())
-                .active(true)
+                .active(dto.getActive() != null ? dto.getActive() : true)
                 .build();
         CanonicalProduct saved = productRepository.save(product);
 
@@ -138,7 +144,7 @@ public class CatalogService {
     }
 
     @Transactional
-    public ProductVariantDto addVariant(Long productId, ProductVariantDto dto) {
+    public ProductVariantDto addVariant(UUID productId, ProductVariantDto dto) {
         CanonicalProduct product = productRepository.findById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Canonical product not found with id: " + productId));
 
@@ -159,7 +165,7 @@ public class CatalogService {
     }
 
     @Transactional
-    public ProductVariantDto updateVariant(Long variantId, ProductVariantDto dto) {
+    public ProductVariantDto updateVariant(UUID variantId, ProductVariantDto dto) {
         ProductVariant variant = variantRepository.findById(variantId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product variant not found with id: " + variantId));
 
@@ -168,13 +174,13 @@ public class CatalogService {
         if (dto.getPackageSize() != null) variant.setPackageSize(dto.getPackageSize());
         if (dto.getBarcode() != null) variant.setBarcode(dto.getBarcode());
         if (dto.getImageUrl() != null) variant.setImageUrl(dto.getImageUrl());
-        variant.setActive(dto.isActive());
+        if (dto.getActive() != null) variant.setActive(dto.getActive());
         variant.setUpdatedAt(LocalDateTime.now());
         return mapVariantToDto(variantRepository.save(variant));
     }
 
     @Transactional
-    public void deleteVariant(Long variantId) {
+    public void deleteVariant(UUID variantId) {
         ProductVariant variant = variantRepository.findById(variantId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product variant not found with id: " + variantId));
         variantRepository.delete(variant);
@@ -187,7 +193,7 @@ public class CatalogService {
     }
 
     @Transactional
-    public CanonicalProductDto updateProduct(Long id, CanonicalProductDto dto) {
+    public CanonicalProductDto updateProduct(UUID id, CanonicalProductDto dto) {
         CanonicalProduct product = productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Canonical product not found with id: " + id));
 
@@ -200,7 +206,7 @@ public class CatalogService {
         if (dto.getPackageSize() != null) product.setPackageSize(dto.getPackageSize());
         if (dto.getBarcode() != null) product.setBarcode(dto.getBarcode());
         if (dto.getImageUrl() != null) product.setImageUrl(dto.getImageUrl());
-        product.setActive(dto.isActive());
+        if (dto.getActive() != null) product.setActive(dto.getActive());
         product.setUpdatedAt(LocalDateTime.now());
 
         return mapToDto(productRepository.save(product));

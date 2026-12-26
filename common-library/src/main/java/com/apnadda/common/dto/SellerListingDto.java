@@ -1,5 +1,6 @@
 package com.apnadda.common.dto;
 
+import java.util.UUID;
 import com.apnadda.common.enums.ListingStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -16,11 +17,11 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @Builder
 public class SellerListingDto {
-    private Long id;
-    private Long shopId;
+    private UUID id;
+    private UUID shopId;
     private String shopName;
-    private Long canonicalProductId;
-    private Long variantId;
+    private UUID canonicalProductId;
+    private UUID variantId;
     private String variantLabel;
     private CanonicalProductDto canonicalProduct;
     private BigDecimal mrp;

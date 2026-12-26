@@ -15,6 +15,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -31,25 +32,27 @@ class PaymentServiceTest {
 
     @Test
     void initiatePayment_CreatesPendingTransaction() {
+        UUID orderId = UUID.randomUUID();
         when(paymentRepository.save(any(PaymentTransaction.class))).thenAnswer(inv -> {
             PaymentTransaction tx = inv.getArgument(0);
-            tx.setId(1L);
+            tx.setId(UUID.randomUUID());
             return tx;
         });
 
-        PaymentDto dto = paymentService.initiatePayment(10L, BigDecimal.valueOf(450), PaymentMethod.ONLINE_SIMULATED);
+        PaymentDto dto = paymentService.initiatePayment(orderId, BigDecimal.valueOf(450), PaymentMethod.ONLINE_SIMULATED);
 
         assertNotNull(dto);
-        assertEquals(10L, dto.getOrderId());
+        assertEquals(orderId, dto.getOrderId());
         assertEquals(PaymentStatus.PENDING, dto.getStatus());
         assertTrue(dto.getTransactionReference().startsWith("TXN-"));
     }
 
     @Test
     void simulateConfirm_TransitionsToCompletedOrFailed() {
+        UUID orderId = UUID.randomUUID();
         PaymentTransaction tx = PaymentTransaction.builder()
-                .id(1L)
-                .orderId(10L)
+                .id(UUID.randomUUID())
+                .orderId(orderId)
                 .transactionReference("TXN-ABC123")
                 .amount(BigDecimal.valueOf(450))
                 .paymentMethod(PaymentMethod.ONLINE_SIMULATED)
@@ -68,8 +71,9 @@ class PaymentServiceTest {
 
     @Test
     void getPaymentForOrder_NotFound_ThrowsResourceNotFound() {
-        when(paymentRepository.findByOrderId(999L)).thenReturn(Collections.emptyList());
+        UUID missingOrderId = UUID.randomUUID();
+        when(paymentRepository.findByOrderId(missingOrderId)).thenReturn(Collections.emptyList());
 
-        assertThrows(ResourceNotFoundException.class, () -> paymentService.getPaymentForOrder(999L));
+        assertThrows(ResourceNotFoundException.class, () -> paymentService.getPaymentForOrder(missingOrderId));
     }
 }

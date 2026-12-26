@@ -1,5 +1,6 @@
 package com.apnadda.seller.entity;
 
+import java.util.UUID;
 import com.apnadda.common.enums.SellerStatus;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -23,11 +24,12 @@ import java.util.List;
 public class Shop {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(nullable = false, updatable = false)
+    private UUID id;
 
     @Column(name = "seller_user_id", nullable = false, unique = true)
-    private Long sellerUserId;
+    private UUID sellerUserId;
 
     @Column(name = "shop_name", nullable = false)
     private String shopName;

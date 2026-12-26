@@ -1,5 +1,6 @@
 package com.apnadda.discovery.client;
 
+import java.util.UUID;
 import com.apnadda.common.dto.ApiResponse;
 import com.apnadda.common.dto.ShopDto;
 import lombok.extern.slf4j.Slf4j;
@@ -17,7 +18,7 @@ public class SellerClientFallbackFactory implements FallbackFactory<SellerClient
     public SellerClient create(Throwable cause) {
         return new SellerClient() {
             @Override
-            public ApiResponse<ShopDto> getShopById(Long id, Double lat, Double lng) {
+            public ApiResponse<ShopDto> getShopById(UUID id, Double lat, Double lng) {
                 log.warn("Fallback triggered for SellerClient.getShopById({}): {}", id, cause.getMessage());
                 return ApiResponse.error("Seller service temporarily unavailable");
             }

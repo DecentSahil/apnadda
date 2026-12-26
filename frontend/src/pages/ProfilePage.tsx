@@ -14,7 +14,7 @@ export const ProfilePage: React.FC = () => {
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAddForm, setShowAddForm] = useState(false);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const [recipientName, setRecipientName] = useState('');
   const [phone, setPhone] = useState('');
@@ -72,7 +72,7 @@ export const ProfilePage: React.FC = () => {
     }
   };
 
-  const handleSetDefault = async (id: number) => {
+  const handleSetDefault = async (id: string) => {
     try {
       await api.users.setDefaultAddress(id);
       await loadAddresses();
@@ -82,7 +82,7 @@ export const ProfilePage: React.FC = () => {
     }
   };
 
-  const handleDeleteAddress = async (id: number) => {
+  const handleDeleteAddress = async (id: string) => {
     try {
       await api.users.deleteAddress(id);
       setConfirmDeleteId(null);

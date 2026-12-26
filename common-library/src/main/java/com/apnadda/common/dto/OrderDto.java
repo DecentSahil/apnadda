@@ -1,5 +1,6 @@
 package com.apnadda.common.dto;
 
+import java.util.UUID;
 import com.apnadda.common.enums.OrderStatus;
 import com.apnadda.common.enums.PaymentMethod;
 import com.apnadda.common.enums.PaymentStatus;
@@ -20,9 +21,9 @@ import java.util.List;
 @AllArgsConstructor
 @Builder
 public class OrderDto {
-    private Long id;
+    private UUID id;
     private String orderNumber;
-    private Long customerUserId;
+    private UUID customerUserId;
     private String customerName;
     private String customerPhone;
     private AddressDto deliveryAddress;

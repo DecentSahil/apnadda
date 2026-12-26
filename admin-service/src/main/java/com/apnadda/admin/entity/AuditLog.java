@@ -1,5 +1,6 @@
 package com.apnadda.admin.entity;
 
+import java.util.UUID;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -19,11 +20,12 @@ import java.time.LocalDateTime;
 public class AuditLog {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(nullable = false, updatable = false)
+    private UUID id;
 
     @Column(name = "admin_user_id", nullable = false)
-    private Long adminUserId;
+    private UUID adminUserId;
 
     @Column(name = "admin_email")
     private String adminEmail;

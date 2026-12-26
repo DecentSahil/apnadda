@@ -1,11 +1,12 @@
 package com.apnadda.admin.service;
 
-import com.apnadda.admin.client.CatalogAdminClient;
+import java.util.UUID;
 import com.apnadda.admin.client.SellerAdminClient;
 import com.apnadda.admin.entity.AuditLog;
 import com.apnadda.admin.repository.AuditLogRepository;
 import com.apnadda.common.dto.ApiResponse;
 import com.apnadda.common.dto.ShopDto;
+import com.apnadda.common.exception.BadRequestException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -21,23 +22,27 @@ import java.util.Map;
 public class AdminService {
 
     private final SellerAdminClient sellerClient;
-    private final CatalogAdminClient catalogClient;
     private final AuditLogRepository auditLogRepository;
 
     public List<ShopDto> getPendingSellers() {
         ApiResponse<List<ShopDto>> resp = sellerClient.getPendingShops();
-        return resp != null ? resp.getData() : List.of();
+        return resp != null && resp.getData() != null ? resp.getData() : List.of();
     }
 
     public List<ShopDto> getAllSellers() {
         ApiResponse<List<ShopDto>> resp = sellerClient.getAllShops();
-        return resp != null ? resp.getData() : List.of();
+        return resp != null && resp.getData() != null ? resp.getData() : List.of();
     }
 
     @Transactional
-    public ShopDto approveSeller(Long adminId, String adminEmail, Long shopId) {
+    public ShopDto approveSeller(UUID adminId, String adminEmail, UUID shopId) {
         ApiResponse<ShopDto> resp = sellerClient.approveShop(shopId);
-        ShopDto approved = resp != null ? resp.getData() : null;
+        if (resp == null || !resp.isSuccess() || resp.getData() == null) {
+            throw new BadRequestException(resp != null && resp.getMessage() != null
+                    ? resp.getMessage()
+                    : "Failed to approve seller shop: " + shopId);
+        }
+        ShopDto approved = resp.getData();
 
         AuditLog log = AuditLog.builder()
                 .adminUserId(adminId)
@@ -45,7 +50,7 @@ public class AdminService {
                 .action("SELLER_APPROVED")
                 .targetEntity("Shop")
                 .targetId(String.valueOf(shopId))
-                .details("Approved seller shop: " + (approved != null ? approved.getShopName() : shopId))
+                .details("Approved seller shop: " + approved.getShopName())
                 .build();
         auditLogRepository.save(log);
 
@@ -53,9 +58,14 @@ public class AdminService {
     }
 
     @Transactional
-    public ShopDto rejectSeller(Long adminId, String adminEmail, Long shopId, String reason) {
+    public ShopDto rejectSeller(UUID adminId, String adminEmail, UUID shopId, String reason) {
         ApiResponse<ShopDto> resp = sellerClient.rejectShop(shopId, reason);
-        ShopDto rejected = resp != null ? resp.getData() : null;
+        if (resp == null || !resp.isSuccess() || resp.getData() == null) {
+            throw new BadRequestException(resp != null && resp.getMessage() != null
+                    ? resp.getMessage()
+                    : "Failed to reject seller shop: " + shopId);
+        }
+        ShopDto rejected = resp.getData();
 
         AuditLog log = AuditLog.builder()
                 .adminUserId(adminId)
@@ -77,7 +87,9 @@ public class AdminService {
 
         metrics.put("totalSellers", allShops.size());
         metrics.put("pendingVerificationCount", pendingShops.size());
-        metrics.put("activeShopsCount", allShops.stream().filter(s -> "ACTIVE".equals(String.valueOf(s.getStatus()))).count());
+        metrics.put("activeShopsCount", allShops.stream()
+                .filter(s -> "ACTIVE".equals(String.valueOf(s.getStatus())) || "APPROVED".equals(String.valueOf(s.getStatus())))
+                .count());
         metrics.put("totalAuditEvents", auditLogRepository.count());
 
         return metrics;

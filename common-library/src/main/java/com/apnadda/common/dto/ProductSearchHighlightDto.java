@@ -1,5 +1,6 @@
 package com.apnadda.common.dto;
 
+import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -22,9 +23,9 @@ public class ProductSearchHighlightDto {
     private BigDecimal bestOfferMrp;
     private BigDecimal bestDiscountPercentage;
     private BigDecimal lowestTotalCost;
-    private Long bestPriceListingId;
-    private Long bestPriceVariantId;
-    private Long bestPriceShopId;
+    private UUID bestPriceListingId;
+    private UUID bestPriceVariantId;
+    private UUID bestPriceShopId;
     private String bestPriceShopName;
     private Double nearestDistanceKm;
     private boolean inStock;

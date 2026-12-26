@@ -15,6 +15,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -40,61 +41,68 @@ class CartServiceTest {
     @Test
     @DisplayName("getCartSummary groups items by seller and computes subtotals and delivery charges")
     void testGetCartSummaryGroupsBySeller() {
-        Long userId = 100L;
-        CartItem item1 = CartItem.builder().id(1L).userId(userId).listingId(10L).quantity(2).build();
-        CartItem item2 = CartItem.builder().id(2L).userId(userId).listingId(20L).quantity(1).build();
+        UUID userId = UUID.randomUUID();
+        UUID listing1Id = UUID.randomUUID();
+        UUID listing2Id = UUID.randomUUID();
+        UUID shop1Id = UUID.randomUUID();
+        UUID shop2Id = UUID.randomUUID();
+        UUID prod1Id = UUID.randomUUID();
+        UUID prod2Id = UUID.randomUUID();
+
+        CartItem item1 = CartItem.builder().id(UUID.randomUUID()).userId(userId).listingId(listing1Id).quantity(2).build();
+        CartItem item2 = CartItem.builder().id(UUID.randomUUID()).userId(userId).listingId(listing2Id).quantity(1).build();
 
         when(cartRepository.findByUserId(userId)).thenReturn(List.of(item1, item2));
 
         SellerListingDto listing1 = SellerListingDto.builder()
-                .id(10L)
-                .shopId(1L)
-                .canonicalProductId(50L)
+                .id(listing1Id)
+                .shopId(shop1Id)
+                .canonicalProductId(prod1Id)
                 .sellingPrice(BigDecimal.valueOf(280.00))
                 .availableStock(10)
                 .build();
-        when(inventoryClient.getListingById(10L)).thenReturn(ApiResponse.success(listing1));
+        when(inventoryClient.getListingById(listing1Id)).thenReturn(ApiResponse.success(listing1));
 
         SellerListingDto listing2 = SellerListingDto.builder()
-                .id(20L)
-                .shopId(2L)
-                .canonicalProductId(51L)
+                .id(listing2Id)
+                .shopId(shop2Id)
+                .canonicalProductId(prod2Id)
                 .sellingPrice(BigDecimal.valueOf(150.00))
                 .availableStock(5)
                 .build();
-        when(inventoryClient.getListingById(20L)).thenReturn(ApiResponse.success(listing2));
+        when(inventoryClient.getListingById(listing2Id)).thenReturn(ApiResponse.success(listing2));
 
         CanonicalProductDto prod1 = CanonicalProductDto.builder()
-                .id(50L)
+                .id(prod1Id)
                 .name("Atta 5kg")
                 .packageSize(BigDecimal.valueOf(5))
                 .unit("kg")
                 .build();
-        when(catalogClient.getProductById(50L)).thenReturn(ApiResponse.success(prod1));
+        when(catalogClient.getProductById(prod1Id)).thenReturn(ApiResponse.success(prod1));
 
         CanonicalProductDto prod2 = CanonicalProductDto.builder()
-                .id(51L)
+                .id(prod2Id)
                 .name("Sugar 1kg")
                 .packageSize(BigDecimal.valueOf(1))
                 .unit("kg")
                 .build();
-        when(catalogClient.getProductById(51L)).thenReturn(ApiResponse.success(prod2));
+        when(catalogClient.getProductById(prod2Id)).thenReturn(ApiResponse.success(prod2));
 
         ShopDto shop1 = ShopDto.builder()
-                .id(1L)
+                .id(shop1Id)
                 .shopName("Gupta Kirana")
                 .baseDeliveryFee(BigDecimal.valueOf(30.00))
                 .freeDeliveryThreshold(BigDecimal.valueOf(500.00))
                 .build();
-        when(sellerClient.getShopById(1L)).thenReturn(ApiResponse.success(shop1));
+        when(sellerClient.getShopById(shop1Id)).thenReturn(ApiResponse.success(shop1));
 
         ShopDto shop2 = ShopDto.builder()
-                .id(2L)
+                .id(shop2Id)
                 .shopName("Sharma Mart")
                 .baseDeliveryFee(BigDecimal.valueOf(25.00))
                 .freeDeliveryThreshold(BigDecimal.valueOf(400.00))
                 .build();
-        when(sellerClient.getShopById(2L)).thenReturn(ApiResponse.success(shop2));
+        when(sellerClient.getShopById(shop2Id)).thenReturn(ApiResponse.success(shop2));
 
         CartSummaryDto summary = cartService.getCartSummary(userId);
 
@@ -102,11 +110,11 @@ class CartServiceTest {
         assertEquals(2, summary.getSellerGroups().size(), "Cart should group into 2 seller fulfillment groups");
         assertEquals(3, summary.getTotalItemCount(), "Total item quantity should be 2 + 1 = 3");
 
-        CartSellerGroupDto group1 = summary.getSellerGroups().stream().filter(g -> g.getShopId().equals(1L)).findFirst().orElseThrow();
+        CartSellerGroupDto group1 = summary.getSellerGroups().stream().filter(g -> g.getShopId().equals(shop1Id)).findFirst().orElseThrow();
         assertEquals(0, BigDecimal.valueOf(560.00).compareTo(group1.getGroupSubtotal()));
         assertEquals(0, BigDecimal.ZERO.compareTo(group1.getDeliveryFee()), "Delivery should be free over threshold");
 
-        CartSellerGroupDto group2 = summary.getSellerGroups().stream().filter(g -> g.getShopId().equals(2L)).findFirst().orElseThrow();
+        CartSellerGroupDto group2 = summary.getSellerGroups().stream().filter(g -> g.getShopId().equals(shop2Id)).findFirst().orElseThrow();
         assertEquals(0, BigDecimal.valueOf(150.00).compareTo(group2.getGroupSubtotal()));
         assertEquals(0, BigDecimal.valueOf(25.00).compareTo(group2.getDeliveryFee()));
     }

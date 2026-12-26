@@ -1,5 +1,6 @@
 package com.apnadda.cart.client;
 
+import java.util.UUID;
 import com.apnadda.common.dto.ApiResponse;
 import com.apnadda.common.dto.CanonicalProductDto;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -10,5 +11,5 @@ import org.springframework.web.bind.annotation.PathVariable;
 public interface CatalogClient {
 
     @GetMapping("/api/v1/catalog/products/{id}")
-    ApiResponse<CanonicalProductDto> getProductById(@PathVariable("id") Long id);
+    ApiResponse<CanonicalProductDto> getProductById(@PathVariable("id") UUID id);
 }

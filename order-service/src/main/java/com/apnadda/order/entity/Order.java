@@ -1,5 +1,6 @@
 package com.apnadda.order.entity;
 
+import java.util.UUID;
 import com.apnadda.common.enums.OrderStatus;
 import com.apnadda.common.enums.PaymentMethod;
 import com.apnadda.common.enums.PaymentStatus;
@@ -28,14 +29,15 @@ import java.util.List;
 public class Order {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(nullable = false, updatable = false)
+    private UUID id;
 
     @Column(name = "order_number", nullable = false, unique = true)
     private String orderNumber;
 
     @Column(name = "customer_user_id", nullable = false)
-    private Long customerUserId;
+    private UUID customerUserId;
 
     @Column(name = "customer_name", nullable = false)
     private String customerName;
@@ -44,7 +46,7 @@ public class Order {
     private String customerPhone;
 
     @Column(name = "delivery_address_id", nullable = false)
-    private Long deliveryAddressId;
+    private UUID deliveryAddressId;
 
     @Column(name = "address_snapshot", columnDefinition = "TEXT")
     private String addressSnapshot;

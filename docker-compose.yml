@@ -82,6 +82,7 @@ services:
     environment:
       - SERVER_PORT=8080
       - EUREKA_URI=http://service-registry:8761/eureka/
+      - CORS_ALLOWED_ORIGIN=${CORS_ALLOWED_ORIGIN:-http://localhost:5173}
       - JAVA_OPTS=-Xms128m -Xmx384m
     depends_on:
       service-registry:
@@ -106,6 +107,9 @@ services:
       - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:-postgres}
       - EUREKA_URI=http://service-registry:8761/eureka/
       - JWT_SECRET=${JWT_SECRET:-apnaddaSuperSecretJwtSigningKeyMustBeAtLeast256BitsLongForHmacSha256Security123456}
+      - JWT_EXPIRATION_MS=${JWT_EXPIRATION_MS:-900000}
+      - JWT_REFRESH_EXPIRATION_MS=${JWT_REFRESH_EXPIRATION_MS:-604800000}
+      - APP_SEED_ENABLED=${APP_SEED_ENABLED:-false}
       - JAVA_OPTS=-Xms128m -Xmx256m
     depends_on:
       postgres:
@@ -132,6 +136,9 @@ services:
       - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:-postgres}
       - EUREKA_URI=http://service-registry:8761/eureka/
       - JWT_SECRET=${JWT_SECRET:-apnaddaSuperSecretJwtSigningKeyMustBeAtLeast256BitsLongForHmacSha256Security123456}
+      - JWT_EXPIRATION_MS=${JWT_EXPIRATION_MS:-900000}
+      - JWT_REFRESH_EXPIRATION_MS=${JWT_REFRESH_EXPIRATION_MS:-604800000}
+      - APP_SEED_ENABLED=${APP_SEED_ENABLED:-false}
       - JAVA_OPTS=-Xms128m -Xmx256m
     depends_on:
       postgres:
@@ -158,6 +165,9 @@ services:
       - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:-postgres}
       - EUREKA_URI=http://service-registry:8761/eureka/
       - JWT_SECRET=${JWT_SECRET:-apnaddaSuperSecretJwtSigningKeyMustBeAtLeast256BitsLongForHmacSha256Security123456}
+      - JWT_EXPIRATION_MS=${JWT_EXPIRATION_MS:-900000}
+      - JWT_REFRESH_EXPIRATION_MS=${JWT_REFRESH_EXPIRATION_MS:-604800000}
+      - APP_SEED_ENABLED=${APP_SEED_ENABLED:-false}
       - JAVA_OPTS=-Xms128m -Xmx256m
     depends_on:
       postgres:
@@ -214,6 +224,9 @@ services:
       - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:-postgres}
       - EUREKA_URI=http://service-registry:8761/eureka/
       - JWT_SECRET=${JWT_SECRET:-apnaddaSuperSecretJwtSigningKeyMustBeAtLeast256BitsLongForHmacSha256Security123456}
+      - JWT_EXPIRATION_MS=${JWT_EXPIRATION_MS:-900000}
+      - JWT_REFRESH_EXPIRATION_MS=${JWT_REFRESH_EXPIRATION_MS:-604800000}
+      - APP_SEED_ENABLED=${APP_SEED_ENABLED:-false}
       - JAVA_OPTS=-Xms128m -Xmx256m
     depends_on:
       postgres:
@@ -299,6 +312,7 @@ services:
       - CART_SERVICE_URL=http://cart-service:8087
       - USER_SERVICE_URL=http://user-service:8082
       - INVENTORY_SERVICE_URL=http://inventory-service:8085
+      - PAYMENT_SERVICE_URL=http://payment-service:8089
       - JWT_SECRET=${JWT_SECRET:-apnaddaSuperSecretJwtSigningKeyMustBeAtLeast256BitsLongForHmacSha256Security123456}
       - JAVA_OPTS=-Xms128m -Xmx256m
     depends_on:
@@ -353,6 +367,9 @@ services:
       - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:-postgres}
       - EUREKA_URI=http://service-registry:8761/eureka/
       - JWT_SECRET=${JWT_SECRET:-apnaddaSuperSecretJwtSigningKeyMustBeAtLeast256BitsLongForHmacSha256Security123456}
+      - JWT_EXPIRATION_MS=${JWT_EXPIRATION_MS:-900000}
+      - JWT_REFRESH_EXPIRATION_MS=${JWT_REFRESH_EXPIRATION_MS:-604800000}
+      - APP_SEED_ENABLED=${APP_SEED_ENABLED:-false}
       - JAVA_OPTS=-Xms128m -Xmx256m
     depends_on:
       postgres:

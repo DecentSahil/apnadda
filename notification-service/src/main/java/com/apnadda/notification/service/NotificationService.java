@@ -1,6 +1,8 @@
 package com.apnadda.notification.service;
 
+import java.util.UUID;
 import com.apnadda.common.dto.NotificationDto;
+import com.apnadda.common.exception.ForbiddenException;
 import com.apnadda.common.exception.ResourceNotFoundException;
 import com.apnadda.notification.entity.Notification;
 import com.apnadda.notification.repository.NotificationRepository;
@@ -20,7 +22,7 @@ public class NotificationService {
     private final NotificationRepository notificationRepository;
 
     @Transactional
-    public NotificationDto createNotification(Long userId, String title, String message, String channel, String type) {
+    public NotificationDto createNotification(UUID userId, String title, String message, String channel, String type) {
         Notification notif = Notification.builder()
                 .userId(userId)
                 .title(title)
@@ -32,21 +34,22 @@ public class NotificationService {
         return mapToDto(saved);
     }
 
-    public List<NotificationDto> getUserNotifications(Long userId) {
+    public List<NotificationDto> getUserNotifications(UUID userId) {
         return notificationRepository.findByUserIdOrderByCreatedAtDesc(userId).stream()
                 .map(this::mapToDto)
                 .collect(Collectors.toList());
     }
 
     @Transactional
-    public NotificationDto markAsRead(Long id, Long userId) {
+    public NotificationDto markAsRead(UUID id, UUID userId) {
         Notification notif = notificationRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Notification not found: " + id));
 
-        if (notif.getUserId().equals(userId)) {
-            notif.setRead(true);
-            notificationRepository.save(notif);
+        if (!notif.getUserId().equals(userId)) {
+            throw new ForbiddenException("Unauthorized to access this notification.");
         }
+        notif.setRead(true);
+        notificationRepository.save(notif);
         return mapToDto(notif);
     }
 

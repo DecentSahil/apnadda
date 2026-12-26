@@ -11,17 +11,19 @@ import {
 
 export const Navbar: React.FC = () => {
   const { user, logout } = useAuth();
-  const { location, setLocationModalOpen } = useLocation();
+  const { location, hasLocation, setLocationModalOpen } = useLocation();
   const { itemCount } = useCart();
   const navigate = useNavigate();
   const routerLocation = useRouterLocation();
 
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(() => new URLSearchParams(routerLocation.search).get('query') || '');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     setMobileMenuOpen(false);
-  }, [routerLocation.pathname]);
+    const urlQuery = new URLSearchParams(routerLocation.search).get('query') || '';
+    setSearchQuery(urlQuery);
+  }, [routerLocation.pathname, routerLocation.search]);
 
   useEffect(() => {
     if (mobileMenuOpen) {
@@ -68,10 +70,10 @@ export const Navbar: React.FC = () => {
               <MapPin size={16} color="var(--primary)" />
               <div>
                 <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-main)', lineHeight: 1.1 }}>
-                  {location.locality || 'Deliver to'}
+                  {hasLocation ? (location.locality || 'Deliver to') : 'Set Location'}
                 </div>
                 <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>
-                  PIN {location.postalCode} ({location.radiusKm} km)
+                  {hasLocation ? `PIN ${location.postalCode} (${location.radiusKm} km)` : 'Enter PIN or allow GPS'}
                 </div>
               </div>
             </button>
@@ -142,7 +144,7 @@ export const Navbar: React.FC = () => {
                     {user.fullName.split(' ')[0]}
                   </span>
                 </Link>
-                <button onClick={logout} className="btn btn-secondary btn-sm" title="Logout" style={{ padding: '0.4rem' }}>
+                <button onClick={logout} aria-label="Logout" className="btn btn-secondary btn-sm" title="Logout" style={{ padding: '0.4rem' }}>
                   <LogOut size={16} color="var(--text-muted)" />
                 </button>
               </div>
@@ -175,7 +177,7 @@ export const Navbar: React.FC = () => {
                   fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-main)',
                   whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'
                 }}>
-                  {location.locality ? location.locality.split('/')[0].trim() : `PIN ${location.postalCode}`}
+                  {hasLocation ? (location.locality ? location.locality.split('/')[0].trim() : `PIN ${location.postalCode}`) : 'Set PIN / GPS'}
                 </span>
               </button>
             </div>

@@ -1,5 +1,6 @@
 package com.apnadda.admin.client;
 
+import java.util.UUID;
 import com.apnadda.common.dto.ApiResponse;
 import com.apnadda.common.dto.ShopDto;
 import com.apnadda.common.enums.SellerStatus;
@@ -21,11 +22,11 @@ public interface SellerAdminClient {
     ApiResponse<List<ShopDto>> getAllShops();
 
     @PatchMapping("/api/v1/sellers/admin/{id}/approve")
-    ApiResponse<ShopDto> approveShop(@PathVariable("id") Long id);
+    ApiResponse<ShopDto> approveShop(@PathVariable("id") UUID id);
 
     @PatchMapping("/api/v1/sellers/admin/{id}/reject")
-    ApiResponse<ShopDto> rejectShop(@PathVariable("id") Long id, @RequestParam("reason") String reason);
+    ApiResponse<ShopDto> rejectShop(@PathVariable("id") UUID id, @RequestParam("reason") String reason);
 
     @PatchMapping("/api/v1/sellers/admin/{id}/status")
-    ApiResponse<ShopDto> updateStatus(@PathVariable("id") Long id, @RequestParam("status") SellerStatus status);
+    ApiResponse<ShopDto> updateStatus(@PathVariable("id") UUID id, @RequestParam("status") SellerStatus status);
 }

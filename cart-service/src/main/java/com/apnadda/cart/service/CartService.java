@@ -1,5 +1,6 @@
 package com.apnadda.cart.service;
 
+import java.util.UUID;
 import com.apnadda.cart.client.CatalogClient;
 import com.apnadda.cart.client.InventoryClient;
 import com.apnadda.cart.client.SellerClient;
@@ -27,7 +28,7 @@ public class CartService {
     private final CatalogClient catalogClient;
     private final SellerClient sellerClient;
 
-    public CartSummaryDto getCartSummary(Long userId) {
+    public CartSummaryDto getCartSummary(UUID userId) {
         List<CartItem> items = cartRepository.findByUserId(userId);
         CartSummaryDto summary = new CartSummaryDto();
         summary.setCustomerUserId(userId);
@@ -36,7 +37,9 @@ public class CartService {
             return summary;
         }
 
-        Map<Long, CartSellerGroupDto> groupsMap = new LinkedHashMap<>();
+        Map<UUID, CartSellerGroupDto> groupsMap = new LinkedHashMap<>();
+        Map<UUID, CanonicalProductDto> productCache = new HashMap<>();
+        Map<UUID, ShopDto> shopCache = new HashMap<>();
         int totalItems = 0;
         BigDecimal grandItemsPrice = BigDecimal.ZERO;
         BigDecimal grandDeliveryFees = BigDecimal.ZERO;
@@ -46,11 +49,15 @@ public class CartService {
             if (listingResp == null || listingResp.getData() == null) continue;
             SellerListingDto listing = listingResp.getData();
 
-            ApiResponse<CanonicalProductDto> prodResp = catalogClient.getProductById(listing.getCanonicalProductId());
-            CanonicalProductDto prod = (prodResp != null) ? prodResp.getData() : null;
+            CanonicalProductDto prod = productCache.computeIfAbsent(listing.getCanonicalProductId(), pid -> {
+                ApiResponse<CanonicalProductDto> prodResp = catalogClient.getProductById(pid);
+                return prodResp != null ? prodResp.getData() : null;
+            });
 
-            ApiResponse<ShopDto> shopResp = sellerClient.getShopById(listing.getShopId());
-            ShopDto shop = (shopResp != null) ? shopResp.getData() : null;
+            ShopDto shop = shopCache.computeIfAbsent(listing.getShopId(), sid -> {
+                ApiResponse<ShopDto> shopResp = sellerClient.getShopById(sid);
+                return shopResp != null ? shopResp.getData() : null;
+            });
 
             ProductVariantDto matchedVariant = null;
             if (prod != null && prod.getVariants() != null && listing.getVariantId() != null) {
@@ -80,8 +87,9 @@ public class CartService {
 
             BigDecimal subtotal = listing.getSellingPrice().multiply(BigDecimal.valueOf(ci.getQuantity()));
             itemDto.setSubtotal(subtotal);
-            itemDto.setAvailableStock(listing.getAvailableStock());
-            itemDto.setInStock(listing.getAvailableStock() >= ci.getQuantity());
+            int avail = listing.getAvailableStock() != null ? listing.getAvailableStock() : 0;
+            itemDto.setAvailableStock(avail);
+            itemDto.setInStock(listing.getStatus() == com.apnadda.common.enums.ListingStatus.ACTIVE && avail >= ci.getQuantity());
 
             totalItems += ci.getQuantity();
             grandItemsPrice = grandItemsPrice.add(subtotal);
@@ -107,9 +115,12 @@ public class CartService {
             boolean meetsMin = g.getMinOrderAmount() == null || g.getGroupSubtotal().compareTo(g.getMinOrderAmount()) >= 0;
             g.setMeetsMinOrder(meetsMin);
 
-            BigDecimal deliveryFee = g.getBaseDeliveryFee() != null ? g.getBaseDeliveryFee() : BigDecimal.valueOf(30.00);
-            if (g.getFreeDeliveryThreshold() != null && g.getGroupSubtotal().compareTo(g.getFreeDeliveryThreshold()) >= 0) {
-                deliveryFee = BigDecimal.ZERO;
+            BigDecimal deliveryFee = BigDecimal.ZERO;
+            if (g.isDeliveryAvailable()) {
+                deliveryFee = g.getBaseDeliveryFee() != null ? g.getBaseDeliveryFee() : BigDecimal.valueOf(30.00);
+                if (g.getFreeDeliveryThreshold() != null && g.getGroupSubtotal().compareTo(g.getFreeDeliveryThreshold()) >= 0) {
+                    deliveryFee = BigDecimal.ZERO;
+                }
             }
             g.setDeliveryFee(deliveryFee);
             g.setGroupTotal(g.getGroupSubtotal().add(deliveryFee));
@@ -128,7 +139,7 @@ public class CartService {
     }
 
     @Transactional
-    public CartItem addItem(Long userId, Long listingId, int quantity) {
+    public CartItem addItem(UUID userId, UUID listingId, int quantity) {
         if (quantity <= 0) {
             throw new BadRequestException("Quantity must be greater than zero");
         }
@@ -136,6 +147,10 @@ public class CartService {
         ApiResponse<SellerListingDto> listingResp = inventoryClient.getListingById(listingId);
         if (listingResp == null || listingResp.getData() == null) {
             throw new ResourceNotFoundException("Listing not found: " + listingId);
+        }
+        SellerListingDto listing = listingResp.getData();
+        if (listing.getStatus() != com.apnadda.common.enums.ListingStatus.ACTIVE) {
+            throw new BadRequestException("This product listing is currently unavailable.");
         }
 
         CartItem cartItem = cartRepository.findByUserIdAndListingId(userId, listingId)
@@ -145,13 +160,22 @@ public class CartService {
                         .quantity(0)
                         .build());
 
-        cartItem.setQuantity(cartItem.getQuantity() + quantity);
+        int newQty = cartItem.getQuantity() + quantity;
+        int avail = listing.getAvailableStock() != null ? listing.getAvailableStock() : 0;
+        if (newQty > avail) {
+            throw new BadRequestException("Only " + avail + " unit(s) available in stock.");
+        }
+        if (listing.getMaxOrderQuantity() != null && newQty > listing.getMaxOrderQuantity()) {
+            throw new BadRequestException("Maximum order quantity for this item is " + listing.getMaxOrderQuantity());
+        }
+
+        cartItem.setQuantity(newQty);
         cartItem.setUpdatedAt(LocalDateTime.now());
         return cartRepository.save(cartItem);
     }
 
     @Transactional
-    public CartItem updateQuantity(Long userId, Long cartItemId, int quantity) {
+    public CartItem updateQuantity(UUID userId, UUID cartItemId, int quantity) {
         CartItem cartItem = cartRepository.findById(cartItemId)
                 .orElseThrow(() -> new ResourceNotFoundException("Cart item not found: " + cartItemId));
 
@@ -164,13 +188,25 @@ public class CartService {
             return null;
         }
 
+        ApiResponse<SellerListingDto> listingResp = inventoryClient.getListingById(cartItem.getListingId());
+        if (listingResp != null && listingResp.getData() != null) {
+            SellerListingDto listing = listingResp.getData();
+            int avail = listing.getAvailableStock() != null ? listing.getAvailableStock() : 0;
+            if (quantity > avail) {
+                throw new BadRequestException("Only " + avail + " unit(s) available in stock.");
+            }
+            if (listing.getMaxOrderQuantity() != null && quantity > listing.getMaxOrderQuantity()) {
+                throw new BadRequestException("Maximum order quantity for this item is " + listing.getMaxOrderQuantity());
+            }
+        }
+
         cartItem.setQuantity(quantity);
         cartItem.setUpdatedAt(LocalDateTime.now());
         return cartRepository.save(cartItem);
     }
 
     @Transactional
-    public void removeItem(Long userId, Long cartItemId) {
+    public void removeItem(UUID userId, UUID cartItemId) {
         CartItem cartItem = cartRepository.findById(cartItemId)
                 .orElseThrow(() -> new ResourceNotFoundException("Cart item not found: " + cartItemId));
 
@@ -182,7 +218,7 @@ public class CartService {
     }
 
     @Transactional
-    public void clearCart(Long userId) {
+    public void clearCart(UUID userId) {
         cartRepository.deleteByUserId(userId);
     }
 }

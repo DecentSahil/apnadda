@@ -12,10 +12,6 @@ spring:
         connect-timeout: 3000
         response-timeout: 5s
       default-filters:
-        - name: CircuitBreaker
-          args:
-            name: gatewayCircuitBreaker
-            fallbackUri: forward:/fallback/service-unavailable
         - name: Retry
           args:
             retries: 2
@@ -32,7 +28,10 @@ spring:
       globalcors:
         cors-configurations:
           '[/**]':
-            allowedOrigins: "*"
+            allowedOrigins:
+              - ${CORS_ALLOWED_ORIGIN:http://localhost:5173}
+              - http://localhost:3000
+              - http://localhost:80
             allowedMethods:
               - GET
               - POST
@@ -40,62 +39,122 @@ spring:
               - PATCH
               - DELETE
               - OPTIONS
-            allowedHeaders: "*"
+            allowedHeaders:
+              - Authorization
+              - Content-Type
+              - Accept
+              - Origin
+              - X-Requested-With
       routes:
         - id: auth-service
           uri: lb://auth-service
           predicates:
             - Path=/api/v1/auth/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: authCircuitBreaker
+                fallbackUri: forward:/fallback/service-unavailable
 
         - id: user-service
           uri: lb://user-service
           predicates:
             - Path=/api/v1/users/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: userCircuitBreaker
+                fallbackUri: forward:/fallback/service-unavailable
 
         - id: seller-service
           uri: lb://seller-service
           predicates:
             - Path=/api/v1/sellers/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: sellerCircuitBreaker
+                fallbackUri: forward:/fallback/service-unavailable
 
         - id: catalog-service
           uri: lb://catalog-service
           predicates:
             - Path=/api/v1/catalog/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: catalogCircuitBreaker
+                fallbackUri: forward:/fallback/service-unavailable
 
         - id: inventory-service
           uri: lb://inventory-service
           predicates:
             - Path=/api/v1/inventory/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: inventoryCircuitBreaker
+                fallbackUri: forward:/fallback/service-unavailable
 
         - id: discovery-comparison-service
           uri: lb://discovery-comparison-service
           predicates:
             - Path=/api/v1/discovery/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: discoveryCircuitBreaker
+                fallbackUri: forward:/fallback/service-unavailable
 
         - id: cart-service
           uri: lb://cart-service
           predicates:
             - Path=/api/v1/cart/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: cartCircuitBreaker
+                fallbackUri: forward:/fallback/service-unavailable
 
         - id: order-service
           uri: lb://order-service
           predicates:
             - Path=/api/v1/orders/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: orderCircuitBreaker
+                fallbackUri: forward:/fallback/service-unavailable
 
         - id: payment-service
           uri: lb://payment-service
           predicates:
             - Path=/api/v1/payments/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: paymentCircuitBreaker
+                fallbackUri: forward:/fallback/service-unavailable
 
         - id: notification-service
           uri: lb://notification-service
           predicates:
             - Path=/api/v1/notifications/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: notificationCircuitBreaker
+                fallbackUri: forward:/fallback/service-unavailable
 
         - id: admin-service
           uri: lb://admin-service
           predicates:
             - Path=/api/v1/admin/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: adminCircuitBreaker
+                fallbackUri: forward:/fallback/service-unavailable
 
 eureka:
   instance:

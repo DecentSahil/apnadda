@@ -1,5 +1,6 @@
 package com.apnadda.discovery.client;
 
+import java.util.UUID;
 import com.apnadda.common.dto.ApiResponse;
 import com.apnadda.common.dto.CanonicalProductDto;
 import com.apnadda.common.dto.PageResponse;
@@ -17,7 +18,7 @@ public class CatalogClientFallbackFactory implements FallbackFactory<CatalogClie
     public CatalogClient create(Throwable cause) {
         return new CatalogClient() {
             @Override
-            public ApiResponse<CanonicalProductDto> getProductById(Long id) {
+            public ApiResponse<CanonicalProductDto> getProductById(UUID id) {
                 log.warn("Fallback triggered for CatalogClient.getProductById({}): {}", id, cause.getMessage());
                 return ApiResponse.error("Catalog service temporarily unavailable");
             }

@@ -19,6 +19,15 @@ export const LocationModal: React.FC = () => {
     }
   }, [locationModalOpen, location]);
 
+  useEffect(() => {
+    if (!locationModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLocationModalOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [locationModalOpen, setLocationModalOpen]);
+
   const handlePinChange = (val: string) => {
     const cleaned = val.replace(/[^0-9]/g, '').slice(0, 6);
     setPin(cleaned);
@@ -40,6 +49,9 @@ export const LocationModal: React.FC = () => {
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     const cleanPin = pin.trim();
+    if (cleanPin.length < 6) {
+      return;
+    }
     const match = lookupPincode(cleanPin);
 
     setLocation({
@@ -66,6 +78,8 @@ export const LocationModal: React.FC = () => {
             <h3 style={{ fontSize: '1.25rem' }}>Select Delivery Location</h3>
           </div>
           <button
+            type="button"
+            aria-label="Close location modal"
             onClick={() => setLocationModalOpen(false)}
             style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
           >
@@ -112,7 +126,11 @@ export const LocationModal: React.FC = () => {
         </div>
 
         <button
-          onClick={() => { detectBrowserLocation(); setLocationModalOpen(false); }}
+          type="button"
+          onClick={async () => {
+            const ok = await detectBrowserLocation();
+            if (ok) setLocationModalOpen(false);
+          }}
           className="btn btn-secondary"
           style={{ width: '100%', marginBottom: '1.25rem', borderColor: 'var(--primary)', color: 'var(--primary)', fontSize: '0.85rem' }}
         >

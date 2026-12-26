@@ -1,5 +1,6 @@
 package com.apnadda.inventory.entity;
 
+import java.util.UUID;
 import com.apnadda.common.enums.ListingStatus;
 import jakarta.persistence.*;
 import lombok.*;
@@ -26,17 +27,18 @@ import java.time.LocalDateTime;
 public class SellerListing {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(nullable = false, updatable = false)
+    private UUID id;
 
     @Column(name = "shop_id", nullable = false)
-    private Long shopId;
+    private UUID shopId;
 
     @Column(name = "canonical_product_id", nullable = false)
-    private Long canonicalProductId;
+    private UUID canonicalProductId;
 
     @Column(name = "variant_id")
-    private Long variantId;
+    private UUID variantId;
 
     @Column(nullable = false)
     private BigDecimal mrp;

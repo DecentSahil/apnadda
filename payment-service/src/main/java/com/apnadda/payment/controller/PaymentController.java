@@ -1,5 +1,6 @@
 package com.apnadda.payment.controller;
 
+import java.util.UUID;
 import com.apnadda.common.dto.ApiResponse;
 import com.apnadda.common.dto.PaymentDto;
 import com.apnadda.common.enums.PaymentMethod;
@@ -19,7 +20,7 @@ public class PaymentController {
 
     @PostMapping("/initiate")
     public ResponseEntity<ApiResponse<PaymentDto>> initiatePayment(
-            @RequestParam Long orderId,
+            @RequestParam UUID orderId,
             @RequestParam BigDecimal amount,
             @RequestParam PaymentMethod paymentMethod) {
 
@@ -37,7 +38,7 @@ public class PaymentController {
     }
 
     @GetMapping("/order/{orderId}")
-    public ResponseEntity<ApiResponse<PaymentDto>> getPaymentByOrderId(@PathVariable Long orderId) {
+    public ResponseEntity<ApiResponse<PaymentDto>> getPaymentByOrderId(@PathVariable UUID orderId) {
         PaymentDto dto = paymentService.getPaymentForOrder(orderId);
         return ResponseEntity.ok(ApiResponse.success(dto));
     }

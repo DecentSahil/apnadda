@@ -1,5 +1,6 @@
 package com.apnadda.seller.service;
 
+import java.util.UUID;
 import com.apnadda.common.dto.ShopDto;
 import com.apnadda.common.enums.SellerStatus;
 import com.apnadda.common.exception.BadRequestException;
@@ -25,15 +26,26 @@ public class SellerService {
 
     private final ShopRepository shopRepository;
 
-    public ShopDto getMyShop(Long sellerUserId) {
+    public ShopDto getMyShop(UUID sellerUserId) {
         Shop shop = shopRepository.findBySellerUserId(sellerUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("No shop registered yet for seller user: " + sellerUserId));
         return mapToDto(shop, null, null);
     }
 
     @Transactional
-    public ShopDto createOrUpdateMyShop(Long sellerUserId, ShopDto dto) {
+    public ShopDto createOrUpdateMyShop(UUID sellerUserId, ShopDto dto) {
+        boolean isNew = shopRepository.findBySellerUserId(sellerUserId).isEmpty();
         Shop shop = shopRepository.findBySellerUserId(sellerUserId).orElseGet(Shop::new);
+
+        if (isNew) {
+            if (isBlank(dto.getShopName()) || isBlank(dto.getContactPhone()) || isBlank(dto.getAddressLine())
+                    || isBlank(dto.getCity()) || isBlank(dto.getState()) || isBlank(dto.getPostalCode())) {
+                throw new BadRequestException("shopName, contactPhone, addressLine, city, state, and postalCode are required to register a shop.");
+            }
+            shop.setDeliveryAvailable(dto.getDeliveryAvailable() != null ? dto.getDeliveryAvailable() : true);
+            shop.setPickupAvailable(dto.getPickupAvailable() != null ? dto.getPickupAvailable() : true);
+            shop.setOpenToday(dto.getOpenToday() != null ? dto.getOpenToday() : true);
+        }
 
         shop.setSellerUserId(sellerUserId);
         if (dto.getShopName() != null) shop.setShopName(dto.getShopName().trim());
@@ -53,11 +65,11 @@ public class SellerService {
         if (dto.getMinOrderAmount() != null) shop.setMinOrderAmount(dto.getMinOrderAmount());
         if (dto.getBaseDeliveryFee() != null) shop.setBaseDeliveryFee(dto.getBaseDeliveryFee());
         if (dto.getFreeDeliveryThreshold() != null) shop.setFreeDeliveryThreshold(dto.getFreeDeliveryThreshold());
-        shop.setDeliveryAvailable(dto.isDeliveryAvailable());
-        shop.setPickupAvailable(dto.isPickupAvailable());
+        if (dto.getDeliveryAvailable() != null) shop.setDeliveryAvailable(dto.getDeliveryAvailable());
+        if (dto.getPickupAvailable() != null) shop.setPickupAvailable(dto.getPickupAvailable());
         if (dto.getOpeningTime() != null) shop.setOpeningTime(dto.getOpeningTime());
         if (dto.getClosingTime() != null) shop.setClosingTime(dto.getClosingTime());
-        shop.setOpenToday(dto.isOpenToday());
+        if (dto.getOpenToday() != null) shop.setOpenToday(dto.getOpenToday());
         shop.setUpdatedAt(LocalDateTime.now());
 
         if (shop.getStatus() == null) {
@@ -69,11 +81,16 @@ public class SellerService {
     }
 
     @Transactional
-    public ShopDto submitForVerification(Long sellerUserId) {
+    public ShopDto submitForVerification(UUID sellerUserId) {
         Shop shop = shopRepository.findBySellerUserId(sellerUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("Shop profile must be filled before submitting for verification"));
 
-        if (shop.getShopName() == null || shop.getAddressLine() == null || shop.getPostalCode() == null || shop.getContactPhone() == null) {
+        if (shop.getStatus() == SellerStatus.ACTIVE || shop.getStatus() == SellerStatus.APPROVED || shop.getStatus() == SellerStatus.SUSPENDED) {
+            throw new BadRequestException("Shop in status " + shop.getStatus() + " cannot be submitted for verification.");
+        }
+
+        if (isBlank(shop.getShopName()) || isBlank(shop.getAddressLine()) || isBlank(shop.getCity())
+                || isBlank(shop.getState()) || isBlank(shop.getPostalCode()) || isBlank(shop.getContactPhone())) {
             throw new BadRequestException("Incomplete shop profile. Please fill all required fields before submission.");
         }
 
@@ -84,9 +101,16 @@ public class SellerService {
         return mapToDto(saved, null, null);
     }
 
-    public ShopDto getShopById(Long shopId, Double userLat, Double userLng) {
+    private boolean isBlank(String val) {
+        return val == null || val.isBlank();
+    }
+
+    public ShopDto getShopById(UUID shopId, Double userLat, Double userLng) {
         Shop shop = shopRepository.findById(shopId)
                 .orElseThrow(() -> new ResourceNotFoundException("Shop not found with id: " + shopId));
+        if (shop.getStatus() != SellerStatus.ACTIVE && shop.getStatus() != SellerStatus.APPROVED) {
+            throw new ResourceNotFoundException("Shop not found with id: " + shopId);
+        }
         return mapToDto(shop, userLat, userLng);
     }
 
@@ -94,7 +118,8 @@ public class SellerService {
         List<Shop> activeShops = shopRepository.findByStatusIn(Arrays.asList(SellerStatus.ACTIVE, SellerStatus.APPROVED));
 
         return activeShops.stream()
-                .filter(s -> category == null || category.isBlank() || s.getShopCategory().equalsIgnoreCase(category.trim()))
+                .filter(s -> category == null || category.isBlank()
+                        || (s.getShopCategory() != null && s.getShopCategory().equalsIgnoreCase(category.trim())))
                 .map(s -> mapToDto(s, userLat, userLng))
                 .filter(dto -> {
                     boolean hasPostalCode = postalCode != null && !postalCode.isBlank();
@@ -128,7 +153,7 @@ public class SellerService {
     }
 
     @Transactional
-    public ShopDto adminApproveShop(Long shopId) {
+    public ShopDto adminApproveShop(UUID shopId) {
         Shop shop = shopRepository.findById(shopId)
                 .orElseThrow(() -> new ResourceNotFoundException("Shop not found with id: " + shopId));
 
@@ -139,7 +164,7 @@ public class SellerService {
     }
 
     @Transactional
-    public ShopDto adminRejectShop(Long shopId, String reason) {
+    public ShopDto adminRejectShop(UUID shopId, String reason) {
         Shop shop = shopRepository.findById(shopId)
                 .orElseThrow(() -> new ResourceNotFoundException("Shop not found with id: " + shopId));
 
@@ -150,7 +175,7 @@ public class SellerService {
     }
 
     @Transactional
-    public ShopDto adminUpdateStatus(Long shopId, SellerStatus newStatus) {
+    public ShopDto adminUpdateStatus(UUID shopId, SellerStatus newStatus) {
         Shop shop = shopRepository.findById(shopId)
                 .orElseThrow(() -> new ResourceNotFoundException("Shop not found with id: " + shopId));
 

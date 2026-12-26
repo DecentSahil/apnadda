@@ -24,6 +24,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -56,7 +57,12 @@ class OrderServiceTest {
     @Test
     @DisplayName("checkout successfully creates order with fulfillment groups when stock is reserved")
     void testCheckoutSuccessful() {
-        Long userId = 100L;
+        UUID userId = UUID.randomUUID();
+        UUID shopId = UUID.randomUUID();
+        UUID listingId = UUID.randomUUID();
+        UUID prodId = UUID.randomUUID();
+        UUID addrId = UUID.randomUUID();
+        UUID orderId = UUID.randomUUID();
         String token = "Bearer sample-jwt-token";
 
         CartSummaryDto cart = new CartSummaryDto();
@@ -66,7 +72,7 @@ class OrderServiceTest {
         cart.setGrandTotal(BigDecimal.valueOf(530.00));
 
         CartSellerGroupDto group = new CartSellerGroupDto();
-        group.setShopId(10L);
+        group.setShopId(shopId);
         group.setShopName("Gupta General Store");
         group.setGroupSubtotal(BigDecimal.valueOf(500.00));
         group.setDeliveryFee(BigDecimal.valueOf(30.00));
@@ -74,8 +80,8 @@ class OrderServiceTest {
         group.setMeetsMinOrder(true);
 
         CartItemDto item = new CartItemDto();
-        item.setListingId(200L);
-        item.setCanonicalProductId(50L);
+        item.setListingId(listingId);
+        item.setCanonicalProductId(prodId);
         item.setProductName("Aashirvaad Shudh Chakki Atta 5kg");
         item.setUnitPrice(BigDecimal.valueOf(250.00));
         item.setQuantity(2);
@@ -87,7 +93,7 @@ class OrderServiceTest {
         when(cartClient.getCart(token)).thenReturn(ApiResponse.success(cart));
 
         AddressDto addr = new AddressDto();
-        addr.setId(1L);
+        addr.setId(addrId);
         addr.setRecipientName("Rahul Kumar");
         addr.setPhone("9876543210");
         addr.setStreetAddress("Flat 402, Sunshine Apts");
@@ -95,18 +101,18 @@ class OrderServiceTest {
         addr.setCity("New Delhi");
         addr.setState("Delhi");
         addr.setPostalCode("110091");
-        when(userClient.getAddressById(token, 1L)).thenReturn(ApiResponse.success(addr));
+        when(userClient.getAddressById(token, addrId)).thenReturn(ApiResponse.success(addr));
 
-        when(inventoryClient.reserveStock(token, 200L, 2)).thenReturn(ApiResponse.success(true));
+        when(inventoryClient.reserveStock(token, listingId, 2)).thenReturn(ApiResponse.success(true));
 
         when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> {
             Order o = invocation.getArgument(0);
-            o.setId(1001L);
+            o.setId(orderId);
             return o;
         });
 
         CreateOrderRequest req = new CreateOrderRequest();
-        req.setAddressId(1L);
+        req.setAddressId(addrId);
         req.setPaymentMethod(PaymentMethod.CASH_ON_DELIVERY);
 
         OrderDto result = orderService.checkout(userId, "rahul@example.com", req, token);
@@ -116,14 +122,14 @@ class OrderServiceTest {
         assertEquals(0, BigDecimal.valueOf(530.00).compareTo(result.getGrandTotal()));
         assertEquals(1, result.getFulfillmentGroups().size());
 
-        verify(inventoryClient).commitStock(token, 200L, 2);
+        verify(inventoryClient).commitStock(token, listingId, 2);
         verify(cartClient).clearCart(token);
     }
 
     @Test
     @DisplayName("checkout rejects if cart is empty")
     void testCheckoutRejectsEmptyCart() {
-        Long userId = 100L;
+        UUID userId = UUID.randomUUID();
         String token = "Bearer token";
 
         CartSummaryDto emptyCart = new CartSummaryDto();
@@ -131,7 +137,7 @@ class OrderServiceTest {
         when(cartClient.getCart(token)).thenReturn(ApiResponse.success(emptyCart));
 
         CreateOrderRequest req = new CreateOrderRequest();
-        req.setAddressId(1L);
+        req.setAddressId(UUID.randomUUID());
 
         assertThrows(BadRequestException.class, () -> orderService.checkout(userId, "test@test.com", req, token));
     }
@@ -139,10 +145,13 @@ class OrderServiceTest {
     @Test
     @DisplayName("seller cannot view fulfillment groups of an unowned shop")
     void testGetSellerOrdersUnownedShopThrowsForbidden() {
-        UserPrincipal attacker = new UserPrincipal(999L, "attacker@test.com", "", Role.SELLER, true);
-        ShopDto shop = ShopDto.builder().id(10L).sellerUserId(42L).build();
-        when(sellerClient.getShopById(10L)).thenReturn(ApiResponse.success(shop));
+        UUID shopId = UUID.randomUUID();
+        UUID ownerId = UUID.randomUUID();
+        UUID attackerId = UUID.randomUUID();
+        UserPrincipal attacker = new UserPrincipal(attackerId, "attacker@test.com", "", Role.SELLER, true);
+        ShopDto shop = ShopDto.builder().id(shopId).sellerUserId(ownerId).build();
+        when(sellerClient.getShopById(shopId)).thenReturn(ApiResponse.success(shop));
 
-        assertThrows(ForbiddenException.class, () -> orderService.getSellerFulfillmentGroups(10L, attacker));
+        assertThrows(ForbiddenException.class, () -> orderService.getSellerFulfillmentGroups(shopId, attacker));
     }
 }

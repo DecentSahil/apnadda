@@ -1,5 +1,6 @@
 package com.apnadda.discovery.client;
 
+import java.util.UUID;
 import com.apnadda.common.dto.ApiResponse;
 import com.apnadda.common.dto.ShopDto;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -14,7 +15,7 @@ public interface SellerClient {
 
     @GetMapping("/api/v1/sellers/shops/{id}")
     ApiResponse<ShopDto> getShopById(
-            @PathVariable("id") Long id,
+            @PathVariable("id") UUID id,
             @RequestParam(value = "lat", required = false) Double lat,
             @RequestParam(value = "lng", required = false) Double lng
     );

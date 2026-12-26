@@ -1,5 +1,6 @@
 package com.apnadda.common.dto;
 
+import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -14,17 +15,17 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 @Builder
 public class CartItemDto {
-    private Long id;
-    private Long listingId;
-    private Long canonicalProductId;
-    private Long variantId;
+    private UUID id;
+    private UUID listingId;
+    private UUID canonicalProductId;
+    private UUID variantId;
     private String variantLabel;
     private String productName;
     private String brand;
     private String unit;
     private BigDecimal packageSize;
     private String imageUrl;
-    private Long shopId;
+    private UUID shopId;
     private String shopName;
     private BigDecimal unitPrice;
     private Integer quantity;

@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { useParams, useSearchParams, Link } from 'react-router-dom';
+import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
+import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { Order, PaymentTransaction } from '../types';
 import { PaymentGatewayModal } from '../components/PaymentGatewayModal';
@@ -11,6 +12,8 @@ export const OrderDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();
   const isNewOrder = searchParams.get('success') === 'true';
+  const { user, loading: authLoading } = useAuth();
+  const navigate = useNavigate();
   const { showToast } = useToast();
 
   const [order, setOrder] = useState<Order | null>(null);
@@ -22,7 +25,7 @@ export const OrderDetailPage: React.FC = () => {
   const [cancelling, setCancelling] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  const loadOrderAndPayment = async (orderId: number) => {
+  const loadOrderAndPayment = async (orderId: string) => {
     try {
       const ord = await api.orders.getOrderById(orderId);
       setOrder(ord);
@@ -36,9 +39,14 @@ export const OrderDetailPage: React.FC = () => {
   };
 
   useEffect(() => {
+    if (authLoading) return;
+    if (!user) {
+      navigate('/login');
+      return;
+    }
     if (!id) return;
-    loadOrderAndPayment(Number(id));
-  }, [id]);
+    loadOrderAndPayment(id);
+  }, [id, user, authLoading, navigate]);
 
   const handleOpenPayment = async () => {
     if (!order) return;

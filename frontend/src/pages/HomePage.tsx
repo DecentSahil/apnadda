@@ -4,20 +4,28 @@ import { useLocation } from '../context/LocationContext';
 import { api } from '../services/api';
 import { Shop, Category, ProductSearchHighlight } from '../types';
 import { ProductCard } from '../components/ProductCard';
-import { ArrowRight, MapPin, Tag, Store, ShieldCheck, Sparkles, Clock, Truck, CheckCircle2 } from 'lucide-react';
+import { ArrowRight, MapPin, Tag, Store, ShieldCheck, Sparkles, Clock, Truck, CheckCircle2, Navigation } from 'lucide-react';
 
 export const HomePage: React.FC = () => {
-  const { location, setLocationModalOpen } = useLocation();
+  const { location, hasLocation, detectBrowserLocation, setLocationModalOpen } = useLocation();
   const navigate = useNavigate();
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [nearbyShops, setNearbyShops] = useState<Shop[]>([]);
   const [featuredProducts, setFeaturedProducts] = useState<ProductSearchHighlight[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchData = async () => {
+      if (!hasLocation) {
+        setFeaturedProducts([]);
+        setNearbyShops([]);
+        setLoading(false);
+        return;
+      }
       setLoading(true);
+      setError(null);
       try {
         const [cats, shops, prods] = await Promise.all([
           api.catalog.getCategories(),
@@ -38,18 +46,28 @@ export const HomePage: React.FC = () => {
         setCategories(cats || []);
         setNearbyShops(shops || []);
         setFeaturedProducts(prods || []);
-      } catch (err) {
-        console.error('Failed to fetch home data:', err);
+      } catch (err: any) {
+        setError(err.message || 'Unable to load marketplace data. Please try again.');
       } finally {
         setLoading(false);
       }
     };
 
     fetchData();
-  }, [location]);
+  }, [location, hasLocation]);
 
   return (
     <div className="fade-in">
+      {error && (
+        <div className="container" style={{ paddingTop: '1rem' }}>
+          <div style={{
+            backgroundColor: '#fee2e2', color: '#991b1b', padding: '0.75rem 1rem',
+            borderRadius: 'var(--radius-md)', fontSize: '0.85rem', fontWeight: 600
+          }}>
+            {error}
+          </div>
+        </div>
+      )}
       
       <section style={{
         background: 'linear-gradient(135deg, #064e3b 0%, #059669 50%, #047857 100%)',
@@ -103,7 +121,7 @@ export const HomePage: React.FC = () => {
                   fontSize: '0.85rem', flex: '1 1 auto', minWidth: '160px'
                 }}
               >
-                <MapPin size={15} /> PIN {location.postalCode} (Change)
+                <MapPin size={15} /> {hasLocation ? `PIN ${location.postalCode} (Change)` : 'Set Location / PIN'}
               </button>
             </div>
           </div>
@@ -136,6 +154,24 @@ export const HomePage: React.FC = () => {
           ))}
         </section>
 
+        {!hasLocation ? (
+          <section className="card" style={{ padding: '2.5rem 1.5rem', textAlign: 'center', marginBottom: '3rem', border: '1.5px dashed var(--primary)' }}>
+            <MapPin size={40} color="var(--primary)" style={{ margin: '0 auto 0.85rem' }} />
+            <h2 style={{ fontSize: '1.35rem', marginBottom: '0.45rem' }}>Enter your PIN or allow location access</h2>
+            <p style={{ color: 'var(--text-muted)', maxWidth: '480px', margin: '0 auto 1.35rem', fontSize: '0.9rem' }}>
+              Products and live neighborhood shop prices are shown only for your area. Share your GPS location or enter a 6-digit PIN code to browse.
+            </p>
+            <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+              <button onClick={() => detectBrowserLocation()} className="btn btn-primary">
+                <Navigation size={15} /> Allow GPS Location
+              </button>
+              <button onClick={() => setLocationModalOpen(true)} className="btn btn-outline">
+                <MapPin size={15} /> Enter PIN Code
+              </button>
+            </div>
+          </section>
+        ) : (
+        <>
         <section style={{ marginBottom: '2.5rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
             <div>
@@ -282,6 +318,8 @@ export const HomePage: React.FC = () => {
             </div>
           )}
         </section>
+        </>
+        )}
 
       </div>
     </div>

@@ -1,21 +1,29 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
+import { useAuth } from '../context/AuthContext';
 import { Order } from '../types';
 import { Package, ArrowRight } from 'lucide-react';
 
 export const OrderHistoryPage: React.FC = () => {
+  const { user, loading: authLoading } = useAuth();
+  const navigate = useNavigate();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (authLoading) return;
+    if (!user) {
+      navigate('/login');
+      return;
+    }
     api.orders.getCustomerOrders()
       .then(setOrders)
       .catch(console.error)
       .finally(() => setLoading(false));
-  }, []);
+  }, [user, authLoading, navigate]);
 
-  if (loading) {
+  if (authLoading || loading) {
     return <div className="container" style={{ padding: '4rem 1rem', textAlign: 'center' }}>Loading your orders...</div>;
   }
 

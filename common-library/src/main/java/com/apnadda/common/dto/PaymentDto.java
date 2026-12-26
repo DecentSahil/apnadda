@@ -1,5 +1,6 @@
 package com.apnadda.common.dto;
 
+import java.util.UUID;
 import com.apnadda.common.enums.PaymentMethod;
 import com.apnadda.common.enums.PaymentStatus;
 import lombok.AllArgsConstructor;
@@ -17,8 +18,8 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @Builder
 public class PaymentDto {
-    private Long id;
-    private Long orderId;
+    private UUID id;
+    private UUID orderId;
     private String transactionReference;
     private BigDecimal amount;
     private PaymentMethod paymentMethod;

@@ -1,5 +1,6 @@
 package com.apnadda.admin.client;
 
+import java.util.UUID;
 import com.apnadda.common.dto.ApiResponse;
 import com.apnadda.common.dto.ShopDto;
 import com.apnadda.common.enums.SellerStatus;
@@ -30,19 +31,19 @@ public class SellerAdminClientFallbackFactory implements FallbackFactory<SellerA
             }
 
             @Override
-            public ApiResponse<ShopDto> approveShop(Long id) {
+            public ApiResponse<ShopDto> approveShop(UUID id) {
                 log.warn("Fallback triggered for admin SellerAdminClient.approveShop({}): {}", id, cause.getMessage());
                 return ApiResponse.error("Seller service temporarily unavailable");
             }
 
             @Override
-            public ApiResponse<ShopDto> rejectShop(Long id, String reason) {
+            public ApiResponse<ShopDto> rejectShop(UUID id, String reason) {
                 log.warn("Fallback triggered for admin SellerAdminClient.rejectShop({}): {}", id, cause.getMessage());
                 return ApiResponse.error("Seller service temporarily unavailable");
             }
 
             @Override
-            public ApiResponse<ShopDto> updateStatus(Long id, SellerStatus status) {
+            public ApiResponse<ShopDto> updateStatus(UUID id, SellerStatus status) {
                 log.warn("Fallback triggered for admin SellerAdminClient.updateStatus({}): {}", id, cause.getMessage());
                 return ApiResponse.error("Seller service temporarily unavailable");
             }

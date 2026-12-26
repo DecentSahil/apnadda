@@ -7,9 +7,9 @@ interface CartContextType {
   cart: CartSummary | null;
   loading: boolean;
   itemCount: number;
-  addToCart: (listingId: number, quantity?: number) => Promise<void>;
-  updateQuantity: (itemId: number, quantity: number) => Promise<void>;
-  removeItem: (itemId: number) => Promise<void>;
+  addToCart: (listingId: string, quantity?: number) => Promise<void>;
+  updateQuantity: (itemId: string, quantity: number) => Promise<void>;
+  removeItem: (itemId: string) => Promise<void>;
   refreshCart: () => Promise<void>;
 }
 
@@ -25,7 +25,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setCart(null);
       return;
     }
-    setLoading(true);
+    setLoading(prev => (cart === null ? true : prev));
     try {
       const data = await api.cart.get();
       setCart(data);
@@ -40,17 +40,17 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     refreshCart();
   }, [refreshCart]);
 
-  const addToCart = async (listingId: number, quantity: number = 1) => {
+  const addToCart = async (listingId: string, quantity: number = 1) => {
     await api.cart.addItem(listingId, quantity);
     await refreshCart();
   };
 
-  const updateQuantity = async (itemId: number, quantity: number) => {
+  const updateQuantity = async (itemId: string, quantity: number) => {
     await api.cart.updateQuantity(itemId, quantity);
     await refreshCart();
   };
 
-  const removeItem = async (itemId: number) => {
+  const removeItem = async (itemId: string) => {
     await api.cart.removeItem(itemId);
     await refreshCart();
   };

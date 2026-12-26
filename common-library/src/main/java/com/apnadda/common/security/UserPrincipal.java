@@ -9,11 +9,12 @@ import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.Collection;
 import java.util.Collections;
+import java.util.UUID;
 
 @Getter
 @AllArgsConstructor
 public class UserPrincipal implements UserDetails {
-    private final Long id;
+    private final UUID id;
     private final String email;
     private final String password;
     private final Role role;

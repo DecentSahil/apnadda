@@ -15,7 +15,7 @@ export const CheckoutPage: React.FC = () => {
   const navigate = useNavigate();
 
   const [addresses, setAddresses] = useState<Address[]>([]);
-  const [selectedAddressId, setSelectedAddressId] = useState<number | null>(null);
+  const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<'CASH_ON_DELIVERY' | 'ONLINE_SIMULATED'>('CASH_ON_DELIVERY');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -111,7 +111,7 @@ export const CheckoutPage: React.FC = () => {
     }
   };
 
-  if (!cart || cart.sellerGroups.length === 0) {
+  if ((!cart || cart.sellerGroups.length === 0) && !(pendingOrder && pendingTx)) {
     return (
       <div className="container" style={{ padding: '3rem 1rem', textAlign: 'center' }}>
         <h3>Your cart is empty</h3>
@@ -167,7 +167,15 @@ export const CheckoutPage: React.FC = () => {
                 {addresses.map(addr => (
                   <div
                     key={addr.id}
+                    role="button"
+                    tabIndex={0}
                     onClick={() => setSelectedAddressId(addr.id || null)}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedAddressId(addr.id || null);
+                      }
+                    }}
                     style={{
                       border: selectedAddressId === addr.id ? '2px solid var(--primary)' : '1px solid var(--border)',
                       backgroundColor: selectedAddressId === addr.id ? 'var(--primary-light)' : '#ffffff',
@@ -236,6 +244,14 @@ export const CheckoutPage: React.FC = () => {
                     placeholder="City"
                     value={newCity}
                     onChange={e => setNewCity(e.target.value)}
+                    required
+                    style={{ padding: '0.55rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border)' }}
+                  />
+                  <input
+                    type="text"
+                    placeholder="State"
+                    value={newState}
+                    onChange={e => setNewState(e.target.value)}
                     required
                     style={{ padding: '0.55rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border)' }}
                   />

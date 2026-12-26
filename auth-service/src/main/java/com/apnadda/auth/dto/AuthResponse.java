@@ -11,6 +11,7 @@ import lombok.*;
 @Builder
 public class AuthResponse {
     private String token;
+    private String refreshToken;
     @Builder.Default
     private String tokenType = "Bearer";
     private UserDto user;

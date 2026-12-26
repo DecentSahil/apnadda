@@ -1,5 +1,6 @@
 package com.apnadda.discovery.client;
 
+import java.util.UUID;
 import com.apnadda.common.dto.ApiResponse;
 import com.apnadda.common.dto.CanonicalProductDto;
 import com.apnadda.common.dto.PageResponse;
@@ -12,7 +13,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 public interface CatalogClient {
 
     @GetMapping("/api/v1/catalog/products/{id}")
-    ApiResponse<CanonicalProductDto> getProductById(@PathVariable("id") Long id);
+    ApiResponse<CanonicalProductDto> getProductById(@PathVariable("id") UUID id);
 
     @GetMapping("/api/v1/catalog/products")
     ApiResponse<PageResponse<CanonicalProductDto>> getProducts(

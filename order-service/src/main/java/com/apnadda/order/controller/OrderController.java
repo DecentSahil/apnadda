@@ -1,5 +1,6 @@
 package com.apnadda.order.controller;
 
+import java.util.UUID;
 import com.apnadda.common.dto.ApiResponse;
 import com.apnadda.common.dto.CreateOrderRequest;
 import com.apnadda.common.dto.FulfillmentGroupDto;
@@ -44,7 +45,7 @@ public class OrderController {
     @GetMapping("/{orderId}")
     public ResponseEntity<ApiResponse<OrderDto>> getOrderById(
             @AuthenticationPrincipal UserPrincipal principal,
-            @PathVariable Long orderId) {
+            @PathVariable UUID orderId) {
         OrderDto order = orderService.getOrderById(orderId, principal.getId());
         return ResponseEntity.ok(ApiResponse.success(order));
     }
@@ -53,7 +54,7 @@ public class OrderController {
     @PreAuthorize("hasAnyRole('SELLER', 'ADMIN')")
     public ResponseEntity<ApiResponse<List<FulfillmentGroupDto>>> getSellerOrders(
             @AuthenticationPrincipal UserPrincipal principal,
-            @RequestParam Long shopId) {
+            @RequestParam UUID shopId) {
         List<FulfillmentGroupDto> groups = orderService.getSellerFulfillmentGroups(shopId, principal);
         return ResponseEntity.ok(ApiResponse.success(groups));
     }
@@ -62,28 +63,30 @@ public class OrderController {
     @PreAuthorize("hasAnyRole('SELLER', 'ADMIN')")
     public ResponseEntity<ApiResponse<FulfillmentGroupDto>> updateStatus(
             @AuthenticationPrincipal UserPrincipal principal,
-            @PathVariable Long groupId,
+            @PathVariable UUID groupId,
             @RequestParam OrderStatus status,
-            @RequestParam Long shopId) {
+            @RequestParam UUID shopId) {
         FulfillmentGroupDto updated = orderService.updateFulfillmentGroupStatus(groupId, status, shopId, principal);
         return ResponseEntity.ok(ApiResponse.success("Fulfillment status updated", updated));
     }
 
     @PatchMapping("/{orderId}/cancel")
     public ResponseEntity<ApiResponse<OrderDto>> cancelOrder(
+            @RequestHeader("Authorization") String bearerToken,
             @AuthenticationPrincipal UserPrincipal principal,
-            @PathVariable Long orderId,
+            @PathVariable UUID orderId,
             @RequestParam(defaultValue = "Customer requested cancellation") String reason) {
-        OrderDto cancelled = orderService.cancelOrder(orderId, principal.getId(), reason);
+        OrderDto cancelled = orderService.cancelOrder(orderId, principal.getId(), reason, bearerToken);
         return ResponseEntity.ok(ApiResponse.success("Order cancelled", cancelled));
     }
 
     @PatchMapping("/{orderId}/payment-status")
     public ResponseEntity<ApiResponse<OrderDto>> updatePaymentStatus(
+            @RequestHeader("Authorization") String bearerToken,
             @AuthenticationPrincipal UserPrincipal principal,
-            @PathVariable Long orderId,
+            @PathVariable UUID orderId,
             @RequestParam PaymentStatus paymentStatus) {
-        OrderDto updated = orderService.updatePaymentStatus(orderId, principal.getId(), paymentStatus);
+        OrderDto updated = orderService.updatePaymentStatus(orderId, principal, paymentStatus, bearerToken);
         return ResponseEntity.ok(ApiResponse.success("Payment status updated", updated));
     }
 }

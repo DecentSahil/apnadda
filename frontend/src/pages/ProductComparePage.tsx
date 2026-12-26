@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useParams, useSearchParams, Link } from 'react-router-dom';
+import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { useLocation } from '../context/LocationContext';
+import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { api } from '../services/api';
@@ -20,24 +21,31 @@ export const ProductComparePage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const variantParam = searchParams.get('variantId');
-  const selectedVariantId = variantParam ? Number(variantParam) : undefined;
-  const { location, setLocationModalOpen } = useLocation();
+  const selectedVariantId = variantParam || undefined;
+  const { location, hasLocation, detectBrowserLocation, setLocationModalOpen } = useLocation();
+  const { user } = useAuth();
   const { addToCart } = useCart();
   const { showToast } = useToast();
+  const navigate = useNavigate();
 
   const [comparison, setComparison] = useState<PriceComparisonResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<'LOWEST_PRICE' | 'LOWEST_TOTAL_COST' | 'NEAREST'>('LOWEST_PRICE');
-  const [addingListingId, setAddingListingId] = useState<number | null>(null);
-  const [addedListingId, setAddedListingId] = useState<number | null>(null);
+  const [addingListingId, setAddingListingId] = useState<string | null>(null);
+  const [addedListingId, setAddedListingId] = useState<string | null>(null);
 
   const fetchComparison = useCallback(async () => {
     if (!id) return;
+    if (!hasLocation) {
+      setComparison(null);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
-      const data = await api.discovery.compare(Number(id), {
+      const data = await api.discovery.compare(id, {
         variantId: selectedVariantId,
         lat: location.latitude || undefined,
         lng: location.longitude || undefined,
@@ -51,13 +59,18 @@ export const ProductComparePage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [id, selectedVariantId, location, sortBy]);
+  }, [id, selectedVariantId, location, sortBy, hasLocation]);
 
   useEffect(() => {
     fetchComparison();
   }, [fetchComparison]);
 
-  const handleAddToCart = async (listingId: number) => {
+  const handleAddToCart = async (listingId: string) => {
+    if (!user) {
+      showToast('Please sign in to add items to your cart', 'error');
+      navigate('/login');
+      return;
+    }
     setAddingListingId(listingId);
     try {
       await addToCart(listingId, 1);
@@ -75,6 +88,28 @@ export const ProductComparePage: React.FC = () => {
       <div className="container" style={{ padding: '4rem 1rem', textAlign: 'center' }}>
         <div style={{ fontSize: '1.25rem', fontWeight: 600, color: 'var(--text-muted)' }}>
           Scanning neighborhood shop prices...
+        </div>
+      </div>
+    );
+  }
+
+  if (!hasLocation) {
+    return (
+      <div className="container" style={{ padding: '3rem 1rem' }}>
+        <div className="card" style={{ padding: '2.5rem 1.5rem', textAlign: 'center', border: '1.5px dashed var(--primary)' }}>
+          <MapPin size={40} color="var(--primary)" style={{ margin: '0 auto 0.85rem' }} />
+          <h2 style={{ marginBottom: '0.5rem' }}>Enter your PIN or allow location access</h2>
+          <p style={{ color: 'var(--text-muted)', maxWidth: '460px', margin: '0 auto 1.35rem', fontSize: '0.9rem' }}>
+            Please share your GPS location or enter a 6-digit PIN code to compare neighborhood shop prices for this product.
+          </p>
+          <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+            <button onClick={() => detectBrowserLocation()} className="btn btn-primary">
+              <Navigation size={15} /> Allow GPS Location
+            </button>
+            <button onClick={() => setLocationModalOpen(true)} className="btn btn-outline">
+              <MapPin size={15} /> Enter PIN Code
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -103,7 +138,7 @@ export const ProductComparePage: React.FC = () => {
 
   return (
     <div className="container fade-in" style={{ padding: '1.5rem 0.75rem' }}>
-      
+
       <Link to="/" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: 'var(--text-muted)', fontSize: '0.85rem', fontWeight: 600, marginBottom: '1rem' }}>
         <ArrowLeft size={15} /> Back to Catalog
       </Link>

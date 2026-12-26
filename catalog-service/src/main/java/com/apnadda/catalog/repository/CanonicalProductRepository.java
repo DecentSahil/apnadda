@@ -1,5 +1,6 @@
 package com.apnadda.catalog.repository;
 
+import java.util.UUID;
 import com.apnadda.catalog.entity.CanonicalProduct;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -12,7 +13,7 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface CanonicalProductRepository extends JpaRepository<CanonicalProduct, Long>, JpaSpecificationExecutor<CanonicalProduct> {
+public interface CanonicalProductRepository extends JpaRepository<CanonicalProduct, UUID>, JpaSpecificationExecutor<CanonicalProduct> {
 
     Page<CanonicalProduct> findByActiveTrue(Pageable pageable);
 

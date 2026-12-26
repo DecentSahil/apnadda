@@ -1,0 +1,58 @@
+# ==============================================================================
+# ApnaDda Development Compose Override
+# Usage: docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+# ==============================================================================
+services:
+  api-gateway:
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+      - CORS_ALLOWED_ORIGIN=http://localhost:5173
+      - TRACING_SAMPLING_PROBABILITY=1.0
+
+  auth-service:
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+      - APP_SEED_ENABLED=true
+      - JWT_EXPIRATION_MS=900000
+      - JWT_REFRESH_EXPIRATION_MS=604800000
+
+  user-service:
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+
+  seller-service:
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+
+  catalog-service:
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+
+  inventory-service:
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+
+  discovery-comparison-service:
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+
+  cart-service:
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+
+  order-service:
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+
+  payment-service:
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+      - PAYMENTS_SIMULATED_MODE=true
+
+  notification-service:
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+
+  admin-service:
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev

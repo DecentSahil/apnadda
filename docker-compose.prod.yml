@@ -1,42 +1,78 @@
+# ==============================================================================
+# ApnaDda Production Compose Override
+# Usage: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+# ==============================================================================
 services:
   service-registry:
     image: ghcr.io/${GHCR_OWNER:-decensahil}/apnadda-service-registry:${IMAGE_TAG:-latest}
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
 
   api-gateway:
     image: ghcr.io/${GHCR_OWNER:-decensahil}/apnadda-api-gateway:${IMAGE_TAG:-latest}
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - CORS_ALLOWED_ORIGIN=${CORS_ALLOWED_ORIGIN:-http://localhost}
+      - TRACING_SAMPLING_PROBABILITY=${TRACING_SAMPLING_PROBABILITY:-0.1}
 
   auth-service:
     image: ghcr.io/${GHCR_OWNER:-decensahil}/apnadda-auth-service:${IMAGE_TAG:-latest}
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - APP_SEED_ENABLED=${APP_SEED_ENABLED:-false}
+      - JWT_EXPIRATION_MS=${JWT_EXPIRATION_MS:-900000}
+      - JWT_REFRESH_EXPIRATION_MS=${JWT_REFRESH_EXPIRATION_MS:-604800000}
 
   user-service:
     image: ghcr.io/${GHCR_OWNER:-decensahil}/apnadda-user-service:${IMAGE_TAG:-latest}
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
 
   seller-service:
     image: ghcr.io/${GHCR_OWNER:-decensahil}/apnadda-seller-service:${IMAGE_TAG:-latest}
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
 
   catalog-service:
     image: ghcr.io/${GHCR_OWNER:-decensahil}/apnadda-catalog-service:${IMAGE_TAG:-latest}
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
 
   inventory-service:
     image: ghcr.io/${GHCR_OWNER:-decensahil}/apnadda-inventory-service:${IMAGE_TAG:-latest}
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
 
   discovery-comparison-service:
     image: ghcr.io/${GHCR_OWNER:-decensahil}/apnadda-discovery-comparison-service:${IMAGE_TAG:-latest}
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
 
   cart-service:
     image: ghcr.io/${GHCR_OWNER:-decensahil}/apnadda-cart-service:${IMAGE_TAG:-latest}
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
 
   order-service:
     image: ghcr.io/${GHCR_OWNER:-decensahil}/apnadda-order-service:${IMAGE_TAG:-latest}
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
 
   payment-service:
     image: ghcr.io/${GHCR_OWNER:-decensahil}/apnadda-payment-service:${IMAGE_TAG:-latest}
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - PAYMENTS_SIMULATED_MODE=${PAYMENTS_SIMULATED_MODE:-false}
 
   notification-service:
     image: ghcr.io/${GHCR_OWNER:-decensahil}/apnadda-notification-service:${IMAGE_TAG:-latest}
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
 
   admin-service:
     image: ghcr.io/${GHCR_OWNER:-decensahil}/apnadda-admin-service:${IMAGE_TAG:-latest}
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
 
   frontend:
     image: ghcr.io/${GHCR_OWNER:-decensahil}/apnadda-frontend:${IMAGE_TAG:-latest}

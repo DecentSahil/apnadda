@@ -1,5 +1,6 @@
 package com.apnadda.common.dto;
 
+import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -16,7 +17,7 @@ import java.util.List;
 @AllArgsConstructor
 @Builder
 public class CartSummaryDto {
-    private Long customerUserId;
+    private UUID customerUserId;
     @Builder.Default
     private List<CartSellerGroupDto> sellerGroups = new ArrayList<>();
     private int totalItemCount;

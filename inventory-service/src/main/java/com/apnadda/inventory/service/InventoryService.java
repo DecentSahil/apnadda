@@ -1,5 +1,6 @@
 package com.apnadda.inventory.service;
 
+import java.util.UUID;
 import com.apnadda.common.dto.ApiResponse;
 import com.apnadda.common.dto.SellerListingDto;
 import com.apnadda.common.dto.ShopDto;
@@ -30,7 +31,7 @@ public class InventoryService {
     private final SellerListingRepository listingRepository;
     private final SellerClient sellerClient;
 
-    private void verifyShopOwnership(Long shopId, UserPrincipal principal) {
+    private void verifyShopOwnership(UUID shopId, UserPrincipal principal) {
         if (principal == null) {
             throw new ForbiddenException("Authentication required to modify shop inventory.");
         }
@@ -55,10 +56,16 @@ public class InventoryService {
     }
 
     @Transactional
-    public SellerListingDto createListing(SellerListingDto dto, Long sellerShopId, UserPrincipal principal) {
+    public SellerListingDto createListing(SellerListingDto dto, UUID sellerShopId, UserPrincipal principal) {
         verifyShopOwnership(sellerShopId, principal);
-        if (!dto.getShopId().equals(sellerShopId)) {
+        if (dto.getShopId() == null || !dto.getShopId().equals(sellerShopId)) {
             throw new ForbiddenException("Cannot create listing for another seller's shop.");
+        }
+        if (dto.getCanonicalProductId() == null || dto.getMrp() == null || dto.getSellingPrice() == null
+                || dto.getMrp().compareTo(java.math.BigDecimal.ZERO) <= 0
+                || dto.getSellingPrice().compareTo(java.math.BigDecimal.ZERO) <= 0
+                || dto.getSellingPrice().compareTo(dto.getMrp()) > 0) {
+            throw new BadRequestException("Valid canonicalProductId, positive MRP, and sellingPrice <= MRP are required.");
         }
 
         if (dto.getVariantId() != null) {
@@ -73,7 +80,9 @@ public class InventoryService {
                     });
         }
 
-        int stock = dto.getStockQuantity() != null ? dto.getStockQuantity() : 0;
+        int stock = dto.getStockQuantity() != null ? Math.max(0, dto.getStockQuantity()) : 0;
+        int minQty = dto.getMinOrderQuantity() != null ? Math.max(1, dto.getMinOrderQuantity()) : 1;
+        int maxQty = dto.getMaxOrderQuantity() != null ? Math.max(minQty, dto.getMaxOrderQuantity()) : Math.max(minQty, 20);
         SellerListing listing = SellerListing.builder()
                 .shopId(dto.getShopId())
                 .canonicalProductId(dto.getCanonicalProductId())
@@ -81,8 +90,8 @@ public class InventoryService {
                 .mrp(dto.getMrp())
                 .sellingPrice(dto.getSellingPrice())
                 .stockQuantity(stock)
-                .minOrderQuantity(dto.getMinOrderQuantity() != null ? dto.getMinOrderQuantity() : 1)
-                .maxOrderQuantity(dto.getMaxOrderQuantity() != null ? dto.getMaxOrderQuantity() : 20)
+                .minOrderQuantity(minQty)
+                .maxOrderQuantity(maxQty)
                 .status(stock > 0 ? ListingStatus.ACTIVE : ListingStatus.OUT_OF_STOCK)
                 .build();
         listing.calculateDiscount();
@@ -92,7 +101,7 @@ public class InventoryService {
     }
 
     @Transactional
-    public SellerListingDto updateListing(Long listingId, SellerListingDto dto, Long sellerShopId, UserPrincipal principal) {
+    public SellerListingDto updateListing(UUID listingId, SellerListingDto dto, UUID sellerShopId, UserPrincipal principal) {
         verifyShopOwnership(sellerShopId, principal);
         SellerListing listing = listingRepository.findById(listingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Listing not found with id: " + listingId));
@@ -103,61 +112,80 @@ public class InventoryService {
 
         if (dto.getMrp() != null) listing.setMrp(dto.getMrp());
         if (dto.getSellingPrice() != null) listing.setSellingPrice(dto.getSellingPrice());
-        if (dto.getStockQuantity() != null) listing.setStockQuantity(dto.getStockQuantity());
+        if (listing.getSellingPrice().compareTo(listing.getMrp()) > 0) {
+            throw new BadRequestException("Selling price cannot exceed MRP.");
+        }
+        listing.calculateDiscount();
+        if (dto.getStockQuantity() != null) {
+            if (dto.getStockQuantity() < listing.getReservedQuantity()) {
+                throw new BadRequestException("Stock quantity cannot be less than reserved quantity (" + listing.getReservedQuantity() + ").");
+            }
+            listing.setStockQuantity(dto.getStockQuantity());
+        }
         if (dto.getMinOrderQuantity() != null) listing.setMinOrderQuantity(dto.getMinOrderQuantity());
         if (dto.getMaxOrderQuantity() != null) listing.setMaxOrderQuantity(dto.getMaxOrderQuantity());
-        if (dto.getStatus() != null) listing.setStatus(dto.getStatus());
+        if (dto.getStatus() != null) {
+            if (dto.getStatus() == ListingStatus.ACTIVE && listing.getAvailableStock() <= 0) {
+                listing.setStatus(ListingStatus.OUT_OF_STOCK);
+            } else {
+                listing.setStatus(dto.getStatus());
+            }
+        }
         listing.setUpdatedAt(LocalDateTime.now());
 
         return mapToDto(listingRepository.save(listing));
     }
 
     @Transactional
-    public SellerListingDto updateStock(Long listingId, int newStock, Long sellerShopId, UserPrincipal principal) {
+    public SellerListingDto updateStock(UUID listingId, int newStock, UUID sellerShopId, UserPrincipal principal) {
         verifyShopOwnership(sellerShopId, principal);
+        if (newStock < 0) {
+            throw new BadRequestException("Stock quantity cannot be negative.");
+        }
         SellerListing listing = listingRepository.findById(listingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Listing not found with id: " + listingId));
 
         if (!listing.getShopId().equals(sellerShopId)) {
             throw new ForbiddenException("Unauthorized to modify stock for another shop.");
         }
+        if (newStock < listing.getReservedQuantity()) {
+            throw new BadRequestException("Stock quantity cannot be less than reserved quantity (" + listing.getReservedQuantity() + ").");
+        }
 
         listing.setStockQuantity(newStock);
-        if (newStock <= 0 && listing.getStatus() == ListingStatus.ACTIVE) {
-            listing.setStatus(ListingStatus.OUT_OF_STOCK);
-        } else if (newStock > 0 && listing.getStatus() == ListingStatus.OUT_OF_STOCK) {
-            listing.setStatus(ListingStatus.ACTIVE);
-        }
         listing.setUpdatedAt(LocalDateTime.now());
         return mapToDto(listingRepository.save(listing));
     }
 
-    public List<SellerListingDto> getShopListings(Long shopId) {
+    public List<SellerListingDto> getShopListings(UUID shopId) {
         return listingRepository.findByShopId(shopId).stream()
                 .map(this::mapToDto)
                 .collect(Collectors.toList());
     }
 
-    public List<SellerListingDto> getActiveListingsForCanonicalProduct(Long canonicalProductId) {
+    public List<SellerListingDto> getActiveListingsForCanonicalProduct(UUID canonicalProductId) {
         return listingRepository.findByCanonicalProductIdAndStatus(canonicalProductId, ListingStatus.ACTIVE).stream()
                 .map(this::mapToDto)
                 .collect(Collectors.toList());
     }
 
-    public List<SellerListingDto> getActiveListingsForCanonicalProducts(List<Long> canonicalProductIds) {
+    public List<SellerListingDto> getActiveListingsForCanonicalProducts(List<UUID> canonicalProductIds) {
         return listingRepository.findByCanonicalProductIdInAndStatus(canonicalProductIds, ListingStatus.ACTIVE).stream()
                 .map(this::mapToDto)
                 .collect(Collectors.toList());
     }
 
-    public SellerListingDto getListingById(Long listingId) {
+    public SellerListingDto getListingById(UUID listingId) {
         SellerListing listing = listingRepository.findById(listingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Listing not found with id: " + listingId));
         return mapToDto(listing);
     }
 
     @Transactional
-    public boolean reserveStock(Long listingId, int quantity) {
+    public boolean reserveStock(UUID listingId, int quantity) {
+        if (quantity <= 0) {
+            throw new BadRequestException("Quantity must be greater than zero.");
+        }
         SellerListing listing = listingRepository.findByIdWithLock(listingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Listing not found with id: " + listingId));
 
@@ -166,32 +194,61 @@ public class InventoryService {
         }
 
         listing.setReservedQuantity(listing.getReservedQuantity() + quantity);
+        if (listing.getAvailableStock() <= 0 && listing.getStatus() == ListingStatus.ACTIVE) {
+            listing.setStatus(ListingStatus.OUT_OF_STOCK);
+        }
         listing.setUpdatedAt(LocalDateTime.now());
         listingRepository.save(listing);
         return true;
     }
 
     @Transactional
-    public void releaseStock(Long listingId, int quantity) {
+    public void releaseStock(UUID listingId, int quantity) {
+        if (quantity <= 0) {
+            throw new BadRequestException("Quantity must be greater than zero.");
+        }
         SellerListing listing = listingRepository.findByIdWithLock(listingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Listing not found with id: " + listingId));
 
-        int newReserved = Math.max(0, listing.getReservedQuantity() - quantity);
-        listing.setReservedQuantity(newReserved);
+        if (listing.getReservedQuantity() < quantity) {
+            throw new BadRequestException("Cannot release more stock than currently reserved.");
+        }
+
+        listing.setReservedQuantity(listing.getReservedQuantity() - quantity);
+        if (listing.getAvailableStock() > 0 && listing.getStatus() == ListingStatus.OUT_OF_STOCK) {
+            listing.setStatus(ListingStatus.ACTIVE);
+        }
         listing.setUpdatedAt(LocalDateTime.now());
         listingRepository.save(listing);
     }
 
     @Transactional
-    public void commitStock(Long listingId, int quantity) {
+    public void commitStock(UUID listingId, int quantity) {
+        if (quantity <= 0) {
+            throw new BadRequestException("Quantity must be greater than zero.");
+        }
         SellerListing listing = listingRepository.findByIdWithLock(listingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Listing not found with id: " + listingId));
 
-        int newReserved = Math.max(0, listing.getReservedQuantity() - quantity);
-        int newStock = Math.max(0, listing.getStockQuantity() - quantity);
+        if (listing.getReservedQuantity() < quantity || listing.getStockQuantity() < quantity) {
+            throw new BadRequestException("Insufficient reserved or total stock to commit.");
+        }
 
-        listing.setReservedQuantity(newReserved);
-        listing.setStockQuantity(newStock);
+        listing.setReservedQuantity(listing.getReservedQuantity() - quantity);
+        listing.setStockQuantity(listing.getStockQuantity() - quantity);
+        listing.setUpdatedAt(LocalDateTime.now());
+        listingRepository.save(listing);
+    }
+
+    @Transactional
+    public void restoreStock(UUID listingId, int quantity) {
+        if (quantity <= 0) {
+            throw new BadRequestException("Quantity must be greater than zero.");
+        }
+        SellerListing listing = listingRepository.findByIdWithLock(listingId)
+                .orElseThrow(() -> new ResourceNotFoundException("Listing not found with id: " + listingId));
+
+        listing.setStockQuantity(listing.getStockQuantity() + quantity);
         listing.setUpdatedAt(LocalDateTime.now());
         listingRepository.save(listing);
     }

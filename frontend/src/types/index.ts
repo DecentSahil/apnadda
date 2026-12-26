@@ -18,7 +18,7 @@ export type OrderStatus =
   | 'CANCELLED';
 
 export interface User {
-  id: number;
+  id: string;
   email: string;
   fullName: string;
   phone?: string;
@@ -27,8 +27,8 @@ export interface User {
 }
 
 export interface Address {
-  id?: number;
-  userId?: number;
+  id?: string;
+  userId?: string;
   recipientName: string;
   phone: string;
   streetAddress: string;
@@ -42,8 +42,8 @@ export interface Address {
 }
 
 export interface Shop {
-  id: number;
-  sellerUserId: number;
+  id: string;
+  sellerUserId: string;
   shopName: string;
   description?: string;
   shopCategory: string;
@@ -72,15 +72,15 @@ export interface Shop {
 }
 
 export interface Category {
-  id: number;
+  id: string;
   name: string;
   description?: string;
   iconUrl?: string;
 }
 
 export interface ProductVariant {
-  id: number;
-  canonicalProductId?: number;
+  id: string;
+  canonicalProductId?: string;
   label: string;
   unit: string;
   packageSize: number;
@@ -90,7 +90,7 @@ export interface ProductVariant {
 }
 
 export interface CanonicalProduct {
-  id: number;
+  id: string;
   name: string;
   brand: string;
   category: string;
@@ -111,9 +111,9 @@ export interface ProductSearchHighlight {
   bestOfferMrp?: number;
   bestDiscountPercentage?: number;
   lowestTotalCost?: number;
-  bestPriceListingId?: number;
-  bestPriceVariantId?: number;
-  bestPriceShopId?: number;
+  bestPriceListingId?: string;
+  bestPriceVariantId?: string;
+  bestPriceShopId?: string;
   bestPriceShopName?: string;
   nearestDistanceKm?: number;
   inStock: boolean;
@@ -121,10 +121,10 @@ export interface ProductSearchHighlight {
 }
 
 export interface ProductOffer {
-  listingId: number;
-  variantId?: number;
+  listingId: string;
+  variantId?: string;
   variantLabel?: string;
-  shopId: number;
+  shopId: string;
   shopName: string;
   shopLocality?: string;
   shopCity?: string;
@@ -149,7 +149,7 @@ export interface ProductOffer {
 
 export interface PriceComparisonResult {
   canonicalProduct: CanonicalProduct;
-  selectedVariantId?: number;
+  selectedVariantId?: string;
   offers: ProductOffer[];
   totalEligibleOffers: number;
   lowestProductPrice?: number;
@@ -161,17 +161,17 @@ export interface PriceComparisonResult {
 }
 
 export interface CartItem {
-  id: number;
-  listingId: number;
-  canonicalProductId: number;
-  variantId?: number;
+  id: string;
+  listingId: string;
+  canonicalProductId: string;
+  variantId?: string;
   variantLabel?: string;
   productName: string;
   brand: string;
   unit: string;
   packageSize: number;
   imageUrl?: string;
-  shopId: number;
+  shopId: string;
   shopName: string;
   unitPrice: number;
   quantity: number;
@@ -181,7 +181,7 @@ export interface CartItem {
 }
 
 export interface CartSellerGroup {
-  shopId: number;
+  shopId: string;
   shopName: string;
   items: CartItem[];
   groupSubtotal: number;
@@ -196,7 +196,7 @@ export interface CartSellerGroup {
 }
 
 export interface CartSummary {
-  customerUserId: number;
+  customerUserId: string;
   sellerGroups: CartSellerGroup[];
   totalItemCount: number;
   totalItemsPrice: number;
@@ -205,10 +205,10 @@ export interface CartSummary {
 }
 
 export interface OrderItem {
-  id: number;
-  listingId: number;
-  canonicalProductId: number;
-  variantId?: number;
+  id: string;
+  listingId: string;
+  canonicalProductId: string;
+  variantId?: string;
   variantLabel?: string;
   productName: string;
   brand: string;
@@ -221,9 +221,9 @@ export interface OrderItem {
 }
 
 export interface FulfillmentGroup {
-  id: number;
-  orderId: number;
-  shopId: number;
+  id: string;
+  orderId: string;
+  shopId: string;
   shopName: string;
   shopContactPhone?: string;
   fulfillmentType: 'DELIVERY' | 'PICKUP';
@@ -237,9 +237,9 @@ export interface FulfillmentGroup {
 }
 
 export interface Order {
-  id: number;
+  id: string;
   orderNumber: string;
-  customerUserId: number;
+  customerUserId: string;
   customerName: string;
   customerPhone: string;
   deliveryAddress: Address;
@@ -255,8 +255,8 @@ export interface Order {
 }
 
 export interface PaymentTransaction {
-  id: number;
-  orderId: number;
+  id: string;
+  orderId: string;
   transactionReference: string;
   amount: number;
   paymentMethod: 'CASH_ON_DELIVERY' | 'ONLINE_SIMULATED';

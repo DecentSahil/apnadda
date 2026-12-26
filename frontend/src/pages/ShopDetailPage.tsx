@@ -1,47 +1,52 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
 import { Shop, CanonicalProduct } from '../types';
+import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { Store, MapPin, Clock, Truck, ShieldCheck, ShoppingBag, ArrowLeft, ArrowUpRight, Search, Check } from 'lucide-react';
 
 export const ShopDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
+  const { user } = useAuth();
   const { addToCart } = useCart();
   const { showToast } = useToast();
+  const navigate = useNavigate();
 
   const [shop, setShop] = useState<Shop | null>(null);
   const [listings, setListings] = useState<any[]>([]);
-  const [productsMap, setProductsMap] = useState<Record<number, CanonicalProduct>>({});
+  const [productsMap, setProductsMap] = useState<Record<string, CanonicalProduct>>({});
   const [storeQuery, setStoreQuery] = useState('');
   const [loading, setLoading] = useState(true);
-  const [addingId, setAddingId] = useState<number | null>(null);
-  const [addedId, setAddedId] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [addingId, setAddingId] = useState<string | null>(null);
+  const [addedId, setAddedId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!id) return;
     const fetchShopData = async () => {
       setLoading(true);
+      setError(null);
       try {
         const [shopData, listingsData, catalogData] = await Promise.all([
-          api.seller.getShopById(Number(id)),
-          api.seller.getListings(Number(id)),
+          api.seller.getShopById(id),
+          api.seller.getListings(id),
           api.catalog.getProducts({ page: 0, size: 100 }),
         ]);
 
         setShop(shopData);
         setListings(listingsData || []);
 
-        const map: Record<number, CanonicalProduct> = {};
+        const map: Record<string, CanonicalProduct> = {};
         if (catalogData && catalogData.content) {
           catalogData.content.forEach((p: CanonicalProduct) => {
             map[p.id] = p;
           });
         }
         setProductsMap(map);
-      } catch (err) {
-        console.error('Failed to load shop details:', err);
+      } catch (err: any) {
+        setError(err.message || 'Failed to load shop details');
       } finally {
         setLoading(false);
       }
@@ -49,7 +54,12 @@ export const ShopDetailPage: React.FC = () => {
     fetchShopData();
   }, [id]);
 
-  const handleAddToCart = async (listingId: number) => {
+  const handleAddToCart = async (listingId: string) => {
+    if (!user) {
+      showToast('Please sign in to add items to your cart', 'error');
+      navigate('/login');
+      return;
+    }
     setAddingId(listingId);
     try {
       await addToCart(listingId, 1);
@@ -70,6 +80,18 @@ export const ShopDetailPage: React.FC = () => {
           {[1, 2, 3, 4].map(i => (
             <div key={i} className="skeleton" style={{ height: '240px' }} />
           ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="container" style={{ padding: '3rem 1rem', textAlign: 'center' }}>
+        <div className="card" style={{ maxWidth: '460px', margin: '0 auto', padding: '2rem' }}>
+          <h3 style={{ marginBottom: '0.5rem', color: '#b91c1c' }}>Unable to load shop</h3>
+          <p style={{ color: 'var(--text-muted)', marginBottom: '1.25rem', fontSize: '0.9rem' }}>{error}</p>
+          <Link to="/" className="btn btn-primary">Back Home</Link>
         </div>
       </div>
     );
@@ -171,6 +193,10 @@ export const ShopDetailPage: React.FC = () => {
             return prod?.name.toLowerCase().includes(q) || prod?.brand.toLowerCase().includes(q) || prod?.category.toLowerCase().includes(q);
           }).map((l: any) => {
             const product = productsMap[l.canonicalProductId];
+            const matchedVariant = product?.variants?.find(v => v.id === l.variantId);
+            const compareUrl = product
+              ? (l.variantId ? `/compare/${product.id}?variantId=${l.variantId}` : `/compare/${product.id}`)
+              : '#';
             const avail = l.availableStock ?? l.stockQuantity;
             const hasStock = avail > 0;
             const discountPct = l.mrp > l.sellingPrice ? Math.round(((l.mrp - l.sellingPrice) / l.mrp) * 100) : 0;
@@ -179,7 +205,7 @@ export const ShopDetailPage: React.FC = () => {
               <div key={l.id} className="card" style={{ padding: '1rem', display: 'flex', flexDirection: 'column' }}>
                 
                 <Link
-                  to={product ? `/compare/${product.id}` : '#'}
+                  to={compareUrl}
                   style={{
                     position: 'relative', height: '170px', marginBottom: '0.75rem',
                     overflow: 'hidden', borderRadius: 'var(--radius-md)', display: 'block',
@@ -188,7 +214,7 @@ export const ShopDetailPage: React.FC = () => {
                   title={product ? `Compare prices for ${product.name}` : ''}
                 >
                   <img
-                    src={product?.imageUrl || 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=300'}
+                    src={matchedVariant?.imageUrl || product?.imageUrl || 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=300'}
                     alt={product?.name || `Product #${l.canonicalProductId}`}
                     style={{ width: '100%', height: '100%', objectFit: 'contain' }}
                     onError={(e: any) => { e.target.src = 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=300'; }}
@@ -206,11 +232,13 @@ export const ShopDetailPage: React.FC = () => {
                 </Link>
 
                 <Link
-                  to={product ? `/compare/${product.id}` : '#'}
+                  to={compareUrl}
                   style={{ textDecoration: 'none', display: 'block' }}
                 >
                   <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', marginBottom: '0.2rem' }}>
-                    {product ? `${product.category} • ${product.packageSize} ${product.unit}` : `Product #${l.canonicalProductId}`}
+                    {product
+                      ? `${product.category} • ${matchedVariant ? matchedVariant.label : `${product.packageSize} ${product.unit}`}`
+                      : `Product #${l.canonicalProductId}`}
                   </div>
 
                   <h3 style={{

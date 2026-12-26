@@ -26,7 +26,45 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+let refreshPromise: Promise<string | null> | null = null;
+
+async function tryRefreshToken(): Promise<string | null> {
+  if (refreshPromise) return refreshPromise;
+
+  const refreshToken = localStorage.getItem('apnadda_refresh_token');
+  if (!refreshToken) return null;
+
+  refreshPromise = (async () => {
+    try {
+      const response = await fetch(`${API_BASE}/auth/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken }),
+      });
+      if (!response.ok) return null;
+      const json = await response.json().catch(() => ({}));
+      const data = json.data as { token?: string; refreshToken?: string } | undefined;
+      if (data?.token) {
+        localStorage.setItem('apnadda_token', data.token);
+        if (data.refreshToken) {
+          localStorage.setItem('apnadda_refresh_token', data.refreshToken);
+        }
+        return data.token;
+      }
+      return null;
+    } catch {
+      return null;
+    } finally {
+      refreshPromise = null;
+    }
+  })();
+
+  return refreshPromise;
+}
+
+const AUTH_NO_REFRESH_PATHS = ['/auth/login', '/auth/register', '/auth/refresh', '/auth/logout'];
+
+async function request<T>(endpoint: string, options: RequestInit = {}, isRetry = false): Promise<T> {
   const token = localStorage.getItem('apnadda_token');
   const headers = new Headers(options.headers || {});
 
@@ -43,9 +81,21 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
     headers,
   });
 
+  if (response.status === 401 && !isRetry && !AUTH_NO_REFRESH_PATHS.some(p => endpoint.startsWith(p))) {
+    const newToken = await tryRefreshToken();
+    if (newToken) {
+      return request<T>(endpoint, options, true);
+    }
+  }
+
   const json = await response.json().catch(() => ({}));
 
   if (!response.ok) {
+    if (response.status === 401 && (localStorage.getItem('apnadda_token') || localStorage.getItem('apnadda_refresh_token'))) {
+      localStorage.removeItem('apnadda_token');
+      localStorage.removeItem('apnadda_refresh_token');
+      window.dispatchEvent(new Event('apnadda:unauthorized'));
+    }
     throw new ApiError(
       response.status,
       json.message || `Request failed with status ${response.status}`,
@@ -59,14 +109,24 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
 export const api = {
   auth: {
     login: (credentials: { email: string; password: string }) =>
-      request<{ token: string; user: User }>('/auth/login', {
+      request<{ token: string; refreshToken: string; user: User }>('/auth/login', {
         method: 'POST',
         body: JSON.stringify(credentials),
       }),
     register: (userData: { email: string; password: string; fullName: string; phone?: string; role?: string }) =>
-      request<{ token: string; user: User }>('/auth/register', {
+      request<{ token: string; refreshToken: string; user: User }>('/auth/register', {
         method: 'POST',
         body: JSON.stringify(userData),
+      }),
+    refresh: (refreshToken: string) =>
+      request<{ token: string; refreshToken: string; user: User }>('/auth/refresh', {
+        method: 'POST',
+        body: JSON.stringify({ refreshToken }),
+      }),
+    logout: (refreshToken?: string | null) =>
+      request<void>('/auth/logout', {
+        method: 'POST',
+        body: JSON.stringify({ refreshToken: refreshToken || '' }),
       }),
     me: () => request<User>('/auth/me'),
     seedAdmin: () => request<User>('/auth/seed-admin', { method: 'POST' }),
@@ -79,9 +139,9 @@ export const api = {
         method: 'POST',
         body: JSON.stringify(addr),
       }),
-    setDefaultAddress: (id: number) =>
+    setDefaultAddress: (id: string) =>
       request<Address>(`/users/addresses/${id}/default`, { method: 'PATCH' }),
-    deleteAddress: (id: number) =>
+    deleteAddress: (id: string) =>
       request<void>(`/users/addresses/${id}`, { method: 'DELETE' }),
   },
 
@@ -101,33 +161,33 @@ export const api = {
       if (params.query) q.set('query', params.query);
       if (params.category) q.set('category', params.category);
       if (params.brand) q.set('brand', params.brand);
-      if (params.lat) q.set('lat', String(params.lat));
-      if (params.lng) q.set('lng', String(params.lng));
+      if (params.lat !== undefined && params.lat !== null) q.set('lat', String(params.lat));
+      if (params.lng !== undefined && params.lng !== null) q.set('lng', String(params.lng));
       if (params.postalCode) q.set('postalCode', params.postalCode);
-      if (params.radiusKm) q.set('radiusKm', String(params.radiusKm));
+      if (params.radiusKm !== undefined && params.radiusKm !== null) q.set('radiusKm', String(params.radiusKm));
       if (params.page !== undefined) q.set('page', String(params.page));
       if (params.size !== undefined) q.set('size', String(params.size));
       return request<ProductSearchHighlight[]>(`/discovery/search?${q.toString()}`);
     },
     compare: (
-      productId: number,
-      params: { variantId?: number; lat?: number; lng?: number; postalCode?: string; radiusKm?: number; sortBy?: string }
+      productId: string,
+      params: { variantId?: string; lat?: number; lng?: number; postalCode?: string; radiusKm?: number; sortBy?: string }
     ) => {
       const q = new URLSearchParams();
       if (params.variantId) q.set('variantId', String(params.variantId));
-      if (params.lat) q.set('lat', String(params.lat));
-      if (params.lng) q.set('lng', String(params.lng));
+      if (params.lat !== undefined && params.lat !== null) q.set('lat', String(params.lat));
+      if (params.lng !== undefined && params.lng !== null) q.set('lng', String(params.lng));
       if (params.postalCode) q.set('postalCode', params.postalCode);
-      if (params.radiusKm) q.set('radiusKm', String(params.radiusKm));
+      if (params.radiusKm !== undefined && params.radiusKm !== null) q.set('radiusKm', String(params.radiusKm));
       if (params.sortBy) q.set('sortBy', params.sortBy);
       return request<PriceComparisonResult>(`/discovery/compare/${productId}?${q.toString()}`);
     },
     getNearbyShops: (params: { lat?: number; lng?: number; postalCode?: string; radiusKm?: number }) => {
       const q = new URLSearchParams();
-      if (params.lat) q.set('lat', String(params.lat));
-      if (params.lng) q.set('lng', String(params.lng));
+      if (params.lat !== undefined && params.lat !== null) q.set('lat', String(params.lat));
+      if (params.lng !== undefined && params.lng !== null) q.set('lng', String(params.lng));
       if (params.postalCode) q.set('postalCode', params.postalCode);
-      if (params.radiusKm) q.set('radiusKm', String(params.radiusKm));
+      if (params.radiusKm !== undefined && params.radiusKm !== null) q.set('radiusKm', String(params.radiusKm));
       return request<Shop[]>(`/discovery/nearby-shops?${q.toString()}`);
     },
   },
@@ -135,7 +195,7 @@ export const api = {
   catalog: {
     getCategories: () => request<Category[]>('/catalog/categories'),
     getBrands: () => request<string[]>('/catalog/brands'),
-    getProductById: (id: number) => request<CanonicalProduct>(`/catalog/products/${id}`),
+    getProductById: (id: string) => request<CanonicalProduct>(`/catalog/products/${id}`),
     getProducts: (params: { query?: string; category?: string; page?: number; size?: number }) => {
       const q = new URLSearchParams();
       if (params.query) q.set('query', params.query);
@@ -149,22 +209,22 @@ export const api = {
         method: 'POST',
         body: JSON.stringify(product),
       }),
-    updateProduct: (id: number, product: Partial<CanonicalProduct>) =>
+    updateProduct: (id: string, product: Partial<CanonicalProduct>) =>
       request<CanonicalProduct>(`/catalog/products/${id}`, {
         method: 'PUT',
         body: JSON.stringify(product),
       }),
-    addVariant: (productId: number, variant: Partial<ProductVariant>) =>
+    addVariant: (productId: string, variant: Partial<ProductVariant>) =>
       request<ProductVariant>(`/catalog/products/${productId}/variants`, {
         method: 'POST',
         body: JSON.stringify(variant),
       }),
-    updateVariant: (variantId: number, variant: Partial<ProductVariant>) =>
+    updateVariant: (variantId: string, variant: Partial<ProductVariant>) =>
       request<ProductVariant>(`/catalog/variants/${variantId}`, {
         method: 'PUT',
         body: JSON.stringify(variant),
       }),
-    deleteVariant: (variantId: number) =>
+    deleteVariant: (variantId: string) =>
       request<void>(`/catalog/variants/${variantId}`, { method: 'DELETE' }),
     uploadImage: (file: File) => {
       const formData = new FormData();
@@ -185,20 +245,20 @@ export const api = {
       }),
     submitVerification: () =>
       request<Shop>('/sellers/shop/me/submit-verification', { method: 'POST' }),
-    getShopById: (id: number) => request<Shop>(`/sellers/shops/${id}`),
-    getListings: (shopId: number) => request<any[]>(`/inventory/listings/shop/${shopId}`),
-    createListing: (shopId: number, listing: any) =>
+    getShopById: (id: string) => request<Shop>(`/sellers/shops/${id}`),
+    getListings: (shopId: string) => request<any[]>(`/inventory/listings/shop/${shopId}`),
+    createListing: (shopId: string, listing: any) =>
       request<any>(`/inventory/listings?shopId=${shopId}`, {
         method: 'POST',
         body: JSON.stringify(listing),
       }),
-    updateStock: (listingId: number, stock: number, shopId: number) =>
+    updateStock: (listingId: string, stock: number, shopId: string) =>
       request<any>(`/inventory/listings/${listingId}/stock?stock=${stock}&shopId=${shopId}`, {
         method: 'PATCH',
       }),
-    getIncomingOrders: (shopId: number) =>
+    getIncomingOrders: (shopId: string) =>
       request<FulfillmentGroup[]>(`/orders/seller/fulfillment-groups?shopId=${shopId}`),
-    updateFulfillmentStatus: (groupId: number, status: string, shopId: number) =>
+    updateFulfillmentStatus: (groupId: string, status: string, shopId: string) =>
       request<FulfillmentGroup>(
         `/orders/fulfillment-groups/${groupId}/status?status=${status}&shopId=${shopId}`,
         { method: 'PATCH' }
@@ -207,39 +267,39 @@ export const api = {
 
   cart: {
     get: () => request<CartSummary>('/cart'),
-    addItem: (listingId: number, quantity: number = 1) =>
+    addItem: (listingId: string, quantity: number = 1) =>
       request<any>(`/cart/items?listingId=${listingId}&quantity=${quantity}`, {
         method: 'POST',
       }),
-    updateQuantity: (itemId: number, quantity: number) =>
+    updateQuantity: (itemId: string, quantity: number) =>
       request<any>(`/cart/items/${itemId}?quantity=${quantity}`, {
         method: 'PUT',
       }),
-    removeItem: (itemId: number) =>
+    removeItem: (itemId: string) =>
       request<void>(`/cart/items/${itemId}`, { method: 'DELETE' }),
     clear: () => request<void>('/cart/clear', { method: 'DELETE' }),
   },
 
   orders: {
-    checkout: (payload: { addressId: number; paymentMethod: string; notes?: string }) =>
+    checkout: (payload: { addressId: string; paymentMethod: string; notes?: string }) =>
       request<Order>('/orders/checkout', {
         method: 'POST',
         body: JSON.stringify(payload),
       }),
     getCustomerOrders: () => request<Order[]>('/orders/customer'),
-    getOrderById: (id: number) => request<Order>(`/orders/${id}`),
-    cancelOrder: (id: number, reason: string) =>
+    getOrderById: (id: string) => request<Order>(`/orders/${id}`),
+    cancelOrder: (id: string, reason: string) =>
       request<Order>(`/orders/${id}/cancel?reason=${encodeURIComponent(reason)}`, {
         method: 'PATCH',
       }),
-    updatePaymentStatus: (id: number, paymentStatus: 'PENDING' | 'COMPLETED' | 'FAILED') =>
+    updatePaymentStatus: (id: string, paymentStatus: 'PENDING' | 'COMPLETED' | 'FAILED') =>
       request<Order>(`/orders/${id}/payment-status?paymentStatus=${paymentStatus}`, {
         method: 'PATCH',
       }),
   },
 
   payments: {
-    initiate: (orderId: number, amount: number, paymentMethod: 'CASH_ON_DELIVERY' | 'ONLINE_SIMULATED') =>
+    initiate: (orderId: string, amount: number, paymentMethod: 'CASH_ON_DELIVERY' | 'ONLINE_SIMULATED') =>
       request<PaymentTransaction>(
         `/payments/initiate?orderId=${orderId}&amount=${amount}&paymentMethod=${paymentMethod}`,
         { method: 'POST' }
@@ -249,7 +309,7 @@ export const api = {
         `/payments/${encodeURIComponent(transactionReference)}/simulate-confirm?success=${success}`,
         { method: 'POST' }
       ),
-    getByOrderId: (orderId: number) =>
+    getByOrderId: (orderId: string) =>
       request<PaymentTransaction>(`/payments/order/${orderId}`),
   },
 
@@ -257,9 +317,9 @@ export const api = {
     getOverview: () => request<any>('/admin/overview'),
     getPendingSellers: () => request<Shop[]>('/admin/sellers/pending'),
     getAllSellers: () => request<Shop[]>('/admin/sellers/all'),
-    approveSeller: (shopId: number) =>
+    approveSeller: (shopId: string) =>
       request<Shop>(`/admin/sellers/${shopId}/approve`, { method: 'PATCH' }),
-    rejectSeller: (shopId: number, reason: string) =>
+    rejectSeller: (shopId: string, reason: string) =>
       request<Shop>(`/admin/sellers/${shopId}/reject?reason=${encodeURIComponent(reason)}`, {
         method: 'PATCH',
       }),

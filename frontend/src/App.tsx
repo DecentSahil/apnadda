@@ -32,7 +32,7 @@ export const App: React.FC = () => {
             <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
               <Navbar />
               <LocationModal />
-              <div style={{ flex: 1 }}>
+              <main style={{ flex: 1 }}>
                 <Routes>
                   <Route path="/" element={<HomePage />} />
                   <Route path="/search" element={<SearchPage />} />
@@ -48,7 +48,7 @@ export const App: React.FC = () => {
                   <Route path="/seller/dashboard" element={<SellerDashboardPage />} />
                   <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
                 </Routes>
-              </div>
+              </main>
               <Footer />
             </div>
           </CartProvider>

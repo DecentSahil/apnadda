@@ -1,5 +1,6 @@
 package com.apnadda.order.entity;
 
+import java.util.UUID;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -19,21 +20,22 @@ import java.math.BigDecimal;
 public class OrderItem {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(nullable = false, updatable = false)
+    private UUID id;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "fulfillment_group_id", nullable = false)
     private FulfillmentGroup fulfillmentGroup;
 
     @Column(name = "listing_id", nullable = false)
-    private Long listingId;
+    private UUID listingId;
 
     @Column(name = "canonical_product_id", nullable = false)
-    private Long canonicalProductId;
+    private UUID canonicalProductId;
 
     @Column(name = "variant_id")
-    private Long variantId;
+    private UUID variantId;
 
     @Column(name = "variant_label")
     private String variantLabel;

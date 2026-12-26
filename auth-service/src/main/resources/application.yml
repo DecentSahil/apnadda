@@ -30,11 +30,12 @@ eureka:
 
 jwt:
   secret: ${JWT_SECRET:apnaddaSuperSecretJwtSigningKeyMustBeAtLeast256BitsLongForHmacSha256Security123456}
-  expiration-ms: 86400000
+  expiration-ms: ${JWT_EXPIRATION_MS:900000}
+  refresh-expiration-ms: ${JWT_REFRESH_EXPIRATION_MS:604800000}
 
 app:
   seed:
-    enabled: ${APP_SEED_ENABLED:true}
+    enabled: ${APP_SEED_ENABLED:false}
 
 management:
   endpoints:

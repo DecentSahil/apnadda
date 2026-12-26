@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Lock, Mail, Store } from 'lucide-react';
+import { Lock, Mail } from 'lucide-react';
+import { BrandLogo } from '../components/BrandLogo';
 
 export const LoginPage: React.FC = () => {
   const { login } = useAuth();
@@ -17,8 +18,14 @@ export const LoginPage: React.FC = () => {
     setSubmitting(true);
     setError(null);
     try {
-      await login(email, password);
-      navigate('/');
+      const loggedInUser = await login(email, password);
+      if (loggedInUser.role === 'ADMIN') {
+        navigate('/admin/dashboard');
+      } else if (loggedInUser.role === 'SELLER') {
+        navigate('/seller/dashboard');
+      } else {
+        navigate('/');
+      }
     } catch (err: any) {
       setError(err.message || 'Login failed');
     } finally {
@@ -31,7 +38,9 @@ export const LoginPage: React.FC = () => {
       <div className="card" style={{ width: '100%', maxWidth: '420px', padding: 'clamp(1.25rem, 4vw, 2rem)' }}>
         
         <div style={{ textAlign: 'center', marginBottom: '1.75rem' }}>
-          <div style={{ fontSize: '2rem', marginBottom: '0.25rem' }}>🏪</div>
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.6rem' }}>
+            <BrandLogo size="md" />
+          </div>
           <h1 style={{ fontSize: '1.5rem', fontWeight: 800 }}>Welcome Back</h1>
           <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
             Sign in to access your local marketplace account

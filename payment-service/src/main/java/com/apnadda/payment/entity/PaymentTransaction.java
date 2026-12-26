@@ -1,5 +1,6 @@
 package com.apnadda.payment.entity;
 
+import java.util.UUID;
 import com.apnadda.common.enums.PaymentMethod;
 import com.apnadda.common.enums.PaymentStatus;
 import jakarta.persistence.*;
@@ -25,11 +26,12 @@ import java.time.LocalDateTime;
 public class PaymentTransaction {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(nullable = false, updatable = false)
+    private UUID id;
 
     @Column(name = "order_id", nullable = false)
-    private Long orderId;
+    private UUID orderId;
 
     @Column(name = "transaction_reference", nullable = false, unique = true)
     private String transactionReference;

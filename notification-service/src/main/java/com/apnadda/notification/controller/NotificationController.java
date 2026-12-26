@@ -1,5 +1,6 @@
 package com.apnadda.notification.controller;
 
+import java.util.UUID;
 import com.apnadda.common.dto.ApiResponse;
 import com.apnadda.common.dto.NotificationDto;
 import com.apnadda.common.security.UserPrincipal;
@@ -20,7 +21,7 @@ public class NotificationController {
 
     @PostMapping("/send")
     public ResponseEntity<ApiResponse<NotificationDto>> sendNotification(
-            @RequestParam Long userId,
+            @RequestParam UUID userId,
             @RequestParam String title,
             @RequestParam String message,
             @RequestParam(defaultValue = "IN_APP") String channel,
@@ -39,7 +40,7 @@ public class NotificationController {
     @PatchMapping("/{id}/read")
     public ResponseEntity<ApiResponse<NotificationDto>> markRead(
             @AuthenticationPrincipal UserPrincipal principal,
-            @PathVariable Long id) {
+            @PathVariable UUID id) {
         NotificationDto notif = notificationService.markAsRead(id, principal.getId());
         return ResponseEntity.ok(ApiResponse.success(notif));
     }

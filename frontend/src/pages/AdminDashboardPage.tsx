@@ -65,7 +65,7 @@ export const AdminDashboardPage: React.FC = () => {
   const [showProductForm, setShowProductForm] = useState(false);
 
   // Catalog form state
-  const [editingProductId, setEditingProductId] = useState<number | null>(null);
+  const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [prodName, setProdName] = useState('');
   const [prodBrand, setProdBrand] = useState('');
   const [prodCategory, setProdCategory] = useState('Atta, Flours & Sooji');
@@ -82,7 +82,7 @@ export const AdminDashboardPage: React.FC = () => {
   const [varUnit, setVarUnit] = useState('gm');
   const [varBarcode, setVarBarcode] = useState('');
   const [savingVariant, setSavingVariant] = useState(false);
-  const [confirmDeleteVariantId, setConfirmDeleteVariantId] = useState<number | null>(null);
+  const [confirmDeleteVariantId, setConfirmDeleteVariantId] = useState<string | null>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [savingProduct, setSavingProduct] = useState(false);
 
@@ -236,7 +236,7 @@ export const AdminDashboardPage: React.FC = () => {
     }
   };
 
-  const handleDeleteVariant = async (variantId: number) => {
+  const handleDeleteVariant = async (variantId: string) => {
     try {
       await api.catalog.deleteVariant(variantId);
       setEditingVariants(prev => prev.filter(v => v.id !== variantId));
@@ -339,7 +339,7 @@ export const AdminDashboardPage: React.FC = () => {
     );
   }
 
-  const activeShopsCount = metrics?.activeShopsCount ?? allShops.filter(s => s.status === 'ACTIVE').length;
+  const activeShopsCount = metrics?.activeShopsCount ?? allShops.filter(s => s.status === 'ACTIVE' || s.status === 'APPROVED').length;
   const activeCatalogCount = catalogProducts.filter(p => p.active).length;
 
   const categoryOptions = categories.length > 0

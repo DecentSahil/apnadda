@@ -1,5 +1,6 @@
 package com.apnadda.common.dto;
 
+import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -16,7 +17,7 @@ import java.util.List;
 @Builder
 public class PriceComparisonResultDto {
     private CanonicalProductDto canonicalProduct;
-    private Long selectedVariantId;
+    private UUID selectedVariantId;
     private List<ProductOfferDto> offers;
     private int totalEligibleOffers;
     private BigDecimal lowestProductPrice;

@@ -2,12 +2,30 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { Trash2, Plus, Minus, ArrowRight, Store, AlertCircle, ShoppingBag, Truck } from 'lucide-react';
 
 export const CartPage: React.FC = () => {
   const { cart, loading, updateQuantity, removeItem } = useCart();
   const { user, loading: authLoading } = useAuth();
+  const { showToast } = useToast();
   const navigate = useNavigate();
+
+  const handleUpdateQty = async (itemId: string, nextQty: number) => {
+    try {
+      await updateQuantity(itemId, nextQty);
+    } catch (err: any) {
+      showToast(err.message || 'Failed to update quantity', 'error');
+    }
+  };
+
+  const handleRemoveItem = async (itemId: string) => {
+    try {
+      await removeItem(itemId);
+    } catch (err: any) {
+      showToast(err.message || 'Failed to remove item', 'error');
+    }
+  };
 
   if (authLoading || loading) {
     return <div className="container" style={{ padding: '4rem 1rem', textAlign: 'center' }}>Loading cart...</div>;
@@ -28,10 +46,6 @@ export const CartPage: React.FC = () => {
         </div>
       </div>
     );
-  }
-
-  if (loading) {
-    return <div className="container" style={{ padding: '4rem 1rem', textAlign: 'center' }}>Updating cart...</div>;
   }
 
   if (!cart || cart.sellerGroups.length === 0) {
@@ -105,10 +119,14 @@ export const CartPage: React.FC = () => {
               )}
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                {group.items.map(item => (
+                {group.items.map(item => {
+                  const compareUrl = item.variantId
+                    ? `/compare/${item.canonicalProductId}?variantId=${item.variantId}`
+                    : `/compare/${item.canonicalProductId}`;
+                  return (
                   <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: '1 1 180px', minWidth: 0 }}>
-                      <Link to={`/compare/${item.canonicalProductId}`} style={{ flexShrink: 0 }}>
+                      <Link to={compareUrl} style={{ flexShrink: 0 }}>
                         <img
                           src={item.imageUrl}
                           alt={item.productName}
@@ -117,7 +135,7 @@ export const CartPage: React.FC = () => {
                         />
                       </Link>
                       <div style={{ minWidth: 0 }}>
-                        <Link to={`/compare/${item.canonicalProductId}`} style={{ textDecoration: 'none' }}>
+                        <Link to={compareUrl} style={{ textDecoration: 'none' }}>
                           <h4 style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                             {item.productName}
                           </h4>
@@ -136,8 +154,14 @@ export const CartPage: React.FC = () => {
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginLeft: 'auto' }}>
                       <div style={{ display: 'flex', alignItems: 'center', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)' }}>
                         <button
-                          onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                          style={{ background: 'none', border: 'none', padding: '0.35rem 0.6rem', cursor: 'pointer' }}
+                          aria-label={`Decrease quantity of ${item.productName}`}
+                          disabled={item.quantity <= 1}
+                          onClick={() => handleUpdateQty(item.id, item.quantity - 1)}
+                          style={{
+                            background: 'none', border: 'none', padding: '0.35rem 0.6rem',
+                            cursor: item.quantity <= 1 ? 'not-allowed' : 'pointer',
+                            opacity: item.quantity <= 1 ? 0.4 : 1
+                          }}
                         >
                           <Minus size={13} />
                         </button>
@@ -145,7 +169,8 @@ export const CartPage: React.FC = () => {
                           {item.quantity}
                         </span>
                         <button
-                          onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                          aria-label={`Increase quantity of ${item.productName}`}
+                          onClick={() => handleUpdateQty(item.id, item.quantity + 1)}
                           disabled={item.quantity >= item.availableStock}
                           style={{
                             background: 'none', border: 'none', padding: '0.35rem 0.6rem',
@@ -162,7 +187,8 @@ export const CartPage: React.FC = () => {
                       </div>
 
                       <button
-                        onClick={() => removeItem(item.id)}
+                        aria-label={`Remove ${item.productName} from cart`}
+                        onClick={() => handleRemoveItem(item.id)}
                         style={{ background: 'none', border: 'none', color: 'var(--text-light)', cursor: 'pointer', padding: '0.3rem' }}
                         title="Remove Item"
                       >
@@ -170,7 +196,7 @@ export const CartPage: React.FC = () => {
                       </button>
                     </div>
                   </div>
-                ))}
+                );})}
               </div>
 
               <div style={{ marginTop: '1rem', paddingTop: '0.75rem', borderTop: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem' }}>

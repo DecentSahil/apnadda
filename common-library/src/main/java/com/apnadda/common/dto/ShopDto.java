@@ -1,5 +1,6 @@
 package com.apnadda.common.dto;
 
+import java.util.UUID;
 import com.apnadda.common.enums.SellerStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -17,8 +18,8 @@ import java.util.List;
 @AllArgsConstructor
 @Builder
 public class ShopDto {
-    private Long id;
-    private Long sellerUserId;
+    private UUID id;
+    private UUID sellerUserId;
     private String shopName;
     private String description;
     private String shopCategory;
@@ -38,11 +39,23 @@ public class ShopDto {
     private BigDecimal minOrderAmount;
     private BigDecimal baseDeliveryFee;
     private BigDecimal freeDeliveryThreshold;
-    private boolean deliveryAvailable;
-    private boolean pickupAvailable;
+    private Boolean deliveryAvailable;
+    private Boolean pickupAvailable;
     private String openingTime;
     private String closingTime;
-    private boolean openToday;
+    private Boolean openToday;
     private Double distanceKm;
     private LocalDateTime createdAt;
+
+    public boolean isDeliveryAvailable() {
+        return Boolean.TRUE.equals(deliveryAvailable);
+    }
+
+    public boolean isPickupAvailable() {
+        return Boolean.TRUE.equals(pickupAvailable);
+    }
+
+    public boolean isOpenToday() {
+        return Boolean.TRUE.equals(openToday);
+    }
 }

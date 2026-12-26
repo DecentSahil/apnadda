@@ -1,5 +1,6 @@
 package com.apnadda.catalog.config;
 
+import java.util.UUID;
 import com.apnadda.catalog.entity.CanonicalProduct;
 import com.apnadda.catalog.entity.Category;
 import com.apnadda.catalog.entity.ProductVariant;
@@ -108,7 +109,7 @@ public class DataInitializer implements CommandLineRunner {
                             .brand("India Gate")
                             .category("Rice, Dals & Pulses")
                             .subcategory("Basmati Rice")
-                            .description("Long-grain aromatic basmati rice for daily feast.")
+                            .description("UUID-grain aromatic basmati rice for daily feast.")
                             .unit("kg")
                             .packageSize(BigDecimal.valueOf(5.0))
                             .barcode("890146300101")

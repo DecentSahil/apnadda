@@ -1,5 +1,6 @@
 package com.apnadda.user.service;
 
+import java.util.UUID;
 import com.apnadda.common.dto.AddressDto;
 import com.apnadda.common.enums.Role;
 import com.apnadda.common.exception.ForbiddenException;
@@ -10,6 +11,7 @@ import com.apnadda.user.repository.AddressRepository;
 import com.apnadda.user.repository.UserProfileRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,27 +27,33 @@ public class UserService {
     private final UserProfileRepository userProfileRepository;
     private final AddressRepository addressRepository;
 
-    public UserProfile getOrCreateProfile(Long userId, String email, String fullName) {
+    @Transactional
+    public UserProfile getOrCreateProfile(UUID userId, String email, String fullName) {
         return userProfileRepository.findById(userId)
                 .orElseGet(() -> {
-                    UserProfile profile = UserProfile.builder()
-                            .userId(userId)
-                            .fullName(fullName)
-                            .phone("")
-                            .email(email)
-                            .build();
-                    return userProfileRepository.save(profile);
+                    try {
+                        UserProfile profile = UserProfile.builder()
+                                .userId(userId)
+                                .fullName(fullName)
+                                .phone("")
+                                .email(email)
+                                .build();
+                        return userProfileRepository.saveAndFlush(profile);
+                    } catch (DataIntegrityViolationException ex) {
+                        return userProfileRepository.findById(userId)
+                                .orElseThrow(() -> ex);
+                    }
                 });
     }
 
     @Transactional
-    public UserProfile updateProfile(Long userId, UserProfile updateRequest) {
+    public UserProfile updateProfile(UUID userId, String authenticatedEmail, UserProfile updateRequest) {
         UserProfile profile = userProfileRepository.findById(userId)
                 .orElseGet(() -> UserProfile.builder()
                         .userId(userId)
-                        .fullName(updateRequest.getFullName())
-                        .phone(updateRequest.getPhone())
-                        .email(updateRequest.getEmail())
+                        .fullName(updateRequest.getFullName() != null ? updateRequest.getFullName() : "")
+                        .phone(updateRequest.getPhone() != null ? updateRequest.getPhone() : "")
+                        .email(authenticatedEmail)
                         .build());
 
         if (updateRequest.getFullName() != null) profile.setFullName(updateRequest.getFullName());
@@ -59,13 +67,13 @@ public class UserService {
         return userProfileRepository.save(profile);
     }
 
-    public List<AddressDto> getUserAddresses(Long userId) {
+    public List<AddressDto> getUserAddresses(UUID userId) {
         return addressRepository.findByUserId(userId).stream()
                 .map(this::mapToDto)
                 .collect(Collectors.toList());
     }
 
-    public AddressDto getAddressById(Long id, Long requesterUserId, Role requesterRole) {
+    public AddressDto getAddressById(UUID id, UUID requesterUserId, Role requesterRole) {
         Address addr = addressRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Address not found with id: " + id));
         if (requesterRole != Role.ADMIN && !addr.getUserId().equals(requesterUserId)) {
@@ -74,14 +82,14 @@ public class UserService {
         return mapToDto(addr);
     }
 
-    public AddressDto getAddressById(Long id) {
+    public AddressDto getAddressById(UUID id) {
         Address addr = addressRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Address not found with id: " + id));
         return mapToDto(addr);
     }
 
     @Transactional
-    public AddressDto addAddress(Long userId, AddressDto dto) {
+    public AddressDto addAddress(UUID userId, AddressDto dto) {
         List<Address> existing = addressRepository.findByUserId(userId);
         boolean isFirst = existing.isEmpty();
 
@@ -109,7 +117,7 @@ public class UserService {
     }
 
     @Transactional
-    public AddressDto setDefaultAddress(Long userId, Long addressId) {
+    public AddressDto setDefaultAddress(UUID userId, UUID addressId) {
         Address target = addressRepository.findByIdAndUserId(addressId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Address not found: " + addressId));
 
@@ -121,10 +129,20 @@ public class UserService {
     }
 
     @Transactional
-    public void deleteAddress(Long userId, Long addressId) {
+    public void deleteAddress(UUID userId, UUID addressId) {
         Address address = addressRepository.findByIdAndUserId(addressId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Address not found: " + addressId));
+        boolean wasDefault = address.isDefaultAddress();
         addressRepository.delete(address);
+
+        if (wasDefault) {
+            List<Address> remaining = addressRepository.findByUserId(userId);
+            if (!remaining.isEmpty()) {
+                Address nextDefault = remaining.get(0);
+                nextDefault.setDefaultAddress(true);
+                addressRepository.save(nextDefault);
+            }
+        }
     }
 
     private AddressDto mapToDto(Address a) {

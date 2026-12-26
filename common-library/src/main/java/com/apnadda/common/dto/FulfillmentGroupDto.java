@@ -1,5 +1,6 @@
 package com.apnadda.common.dto;
 
+import java.util.UUID;
 import com.apnadda.common.enums.FulfillmentType;
 import com.apnadda.common.enums.OrderStatus;
 import lombok.AllArgsConstructor;
@@ -19,9 +20,9 @@ import java.util.List;
 @AllArgsConstructor
 @Builder
 public class FulfillmentGroupDto {
-    private Long id;
-    private Long orderId;
-    private Long shopId;
+    private UUID id;
+    private UUID orderId;
+    private UUID shopId;
     private String shopName;
     private String shopContactPhone;
     private FulfillmentType fulfillmentType;

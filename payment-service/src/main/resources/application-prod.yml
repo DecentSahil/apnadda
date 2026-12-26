@@ -1,0 +1,2 @@
+payments:
+  simulated-mode: ${PAYMENTS_SIMULATED_MODE:false}

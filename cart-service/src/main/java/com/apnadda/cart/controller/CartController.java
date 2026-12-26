@@ -1,5 +1,6 @@
 package com.apnadda.cart.controller;
 
+import java.util.UUID;
 import com.apnadda.cart.entity.CartItem;
 import com.apnadda.cart.service.CartService;
 import com.apnadda.common.dto.ApiResponse;
@@ -27,7 +28,7 @@ public class CartController {
     @PostMapping("/items")
     public ResponseEntity<ApiResponse<CartItem>> addItem(
             @AuthenticationPrincipal UserPrincipal principal,
-            @RequestParam Long listingId,
+            @RequestParam UUID listingId,
             @RequestParam(defaultValue = "1") int quantity) {
         CartItem item = cartService.addItem(principal.getId(), listingId, quantity);
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success("Item added to cart", item));
@@ -36,7 +37,7 @@ public class CartController {
     @PutMapping("/items/{id}")
     public ResponseEntity<ApiResponse<CartItem>> updateQuantity(
             @AuthenticationPrincipal UserPrincipal principal,
-            @PathVariable Long id,
+            @PathVariable UUID id,
             @RequestParam int quantity) {
         CartItem item = cartService.updateQuantity(principal.getId(), id, quantity);
         return ResponseEntity.ok(ApiResponse.success("Cart item updated", item));
@@ -45,7 +46,7 @@ public class CartController {
     @DeleteMapping("/items/{id}")
     public ResponseEntity<ApiResponse<Void>> removeItem(
             @AuthenticationPrincipal UserPrincipal principal,
-            @PathVariable Long id) {
+            @PathVariable UUID id) {
         cartService.removeItem(principal.getId(), id);
         return ResponseEntity.ok(ApiResponse.success("Item removed from cart", null));
     }

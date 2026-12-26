@@ -1,5 +1,6 @@
 package com.apnadda.order.repository;
 
+import java.util.UUID;
 import com.apnadda.order.entity.Order;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
@@ -8,7 +9,7 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface OrderRepository extends JpaRepository<Order, Long> {
-    List<Order> findByCustomerUserIdOrderByCreatedAtDesc(Long customerUserId);
+public interface OrderRepository extends JpaRepository<Order, UUID> {
+    List<Order> findByCustomerUserIdOrderByCreatedAtDesc(UUID customerUserId);
     Optional<Order> findByOrderNumber(String orderNumber);
 }

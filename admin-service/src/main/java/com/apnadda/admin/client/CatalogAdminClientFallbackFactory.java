@@ -1,5 +1,6 @@
 package com.apnadda.admin.client;
 
+import java.util.UUID;
 import com.apnadda.common.dto.ApiResponse;
 import com.apnadda.common.dto.CanonicalProductDto;
 import com.apnadda.common.dto.PageResponse;
@@ -32,7 +33,7 @@ public class CatalogAdminClientFallbackFactory implements FallbackFactory<Catalo
             }
 
             @Override
-            public ApiResponse<CanonicalProductDto> updateProduct(Long id, CanonicalProductDto dto) {
+            public ApiResponse<CanonicalProductDto> updateProduct(UUID id, CanonicalProductDto dto) {
                 log.warn("Fallback triggered for admin CatalogAdminClient.updateProduct({}): {}", id, cause.getMessage());
                 return ApiResponse.error("Catalog service temporarily unavailable");
             }

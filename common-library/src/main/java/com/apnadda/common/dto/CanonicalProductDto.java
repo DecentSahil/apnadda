@@ -1,5 +1,6 @@
 package com.apnadda.common.dto;
 
+import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -17,7 +18,7 @@ import java.util.List;
 @AllArgsConstructor
 @Builder
 public class CanonicalProductDto {
-    private Long id;
+    private UUID id;
     private String name;
     private String brand;
     private String category;
@@ -29,6 +30,10 @@ public class CanonicalProductDto {
     private String imageUrl;
     @Builder.Default
     private List<ProductVariantDto> variants = new ArrayList<>();
-    private boolean active;
+    private Boolean active;
     private LocalDateTime createdAt;
+
+    public boolean isActive() {
+        return Boolean.TRUE.equals(active);
+    }
 }

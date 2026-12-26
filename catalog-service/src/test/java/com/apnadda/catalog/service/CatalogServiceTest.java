@@ -17,6 +17,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -51,22 +52,23 @@ class CatalogServiceTest {
                 ))
                 .build();
 
+        UUID prodId = UUID.randomUUID();
         when(productRepository.findByNameIgnoreCase("Amul Salted Butter")).thenReturn(Optional.empty());
         when(productRepository.save(any(CanonicalProduct.class))).thenAnswer(inv -> {
             CanonicalProduct p = inv.getArgument(0);
-            p.setId(16L);
+            p.setId(prodId);
             return p;
         });
         when(variantRepository.save(any(ProductVariant.class))).thenAnswer(inv -> {
             ProductVariant v = inv.getArgument(0);
-            v.setId(v.getPackageSize().longValue());
+            v.setId(UUID.randomUUID());
             return v;
         });
 
         CanonicalProductDto result = catalogService.createProduct(req);
 
         assertNotNull(result);
-        assertEquals(16L, result.getId());
+        assertEquals(prodId, result.getId());
         assertEquals(2, result.getVariants().size());
         verify(variantRepository, times(2)).save(any(ProductVariant.class));
     }
@@ -84,12 +86,12 @@ class CatalogServiceTest {
         when(productRepository.findByNameIgnoreCase("Tata Salt")).thenReturn(Optional.empty());
         when(productRepository.save(any(CanonicalProduct.class))).thenAnswer(inv -> {
             CanonicalProduct p = inv.getArgument(0);
-            p.setId(28L);
+            p.setId(UUID.randomUUID());
             return p;
         });
         when(variantRepository.save(any(ProductVariant.class))).thenAnswer(inv -> {
             ProductVariant v = inv.getArgument(0);
-            v.setId(1L);
+            v.setId(UUID.randomUUID());
             return v;
         });
 
@@ -101,8 +103,9 @@ class CatalogServiceTest {
 
     @Test
     void createProduct_ExistingBarcode_ReturnsExisting() {
+        UUID existingId = UUID.randomUUID();
         CanonicalProduct existing = CanonicalProduct.builder()
-                .id(5L)
+                .id(existingId)
                 .name("Existing Product")
                 .brand("Brand")
                 .category("Dairy & Eggs")
@@ -119,14 +122,15 @@ class CatalogServiceTest {
 
         CanonicalProductDto result = catalogService.createProduct(req);
 
-        assertEquals(5L, result.getId());
+        assertEquals(existingId, result.getId());
         verify(productRepository, never()).save(any());
     }
 
     @Test
     void getProductById_NotFound_ThrowsResourceNotFound() {
-        when(productRepository.findById(999L)).thenReturn(Optional.empty());
+        UUID missingId = UUID.randomUUID();
+        when(productRepository.findById(missingId)).thenReturn(Optional.empty());
 
-        assertThrows(ResourceNotFoundException.class, () -> catalogService.getProductById(999L));
+        assertThrows(ResourceNotFoundException.class, () -> catalogService.getProductById(missingId));
     }
 }

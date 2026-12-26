@@ -1,5 +1,6 @@
 package com.apnadda.admin.client;
 
+import java.util.UUID;
 import com.apnadda.common.dto.ApiResponse;
 import com.apnadda.common.dto.CanonicalProductDto;
 import com.apnadda.common.dto.PageResponse;
@@ -22,5 +23,5 @@ public interface CatalogAdminClient {
     ApiResponse<CanonicalProductDto> createProduct(@RequestBody CanonicalProductDto dto);
 
     @PutMapping("/api/v1/catalog/products/{id}")
-    ApiResponse<CanonicalProductDto> updateProduct(@PathVariable("id") Long id, @RequestBody CanonicalProductDto dto);
+    ApiResponse<CanonicalProductDto> updateProduct(@PathVariable("id") UUID id, @RequestBody CanonicalProductDto dto);
 }

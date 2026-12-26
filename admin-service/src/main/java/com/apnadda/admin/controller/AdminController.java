@@ -1,5 +1,6 @@
 package com.apnadda.admin.controller;
 
+import java.util.UUID;
 import com.apnadda.admin.entity.AuditLog;
 import com.apnadda.admin.service.AdminService;
 import com.apnadda.common.dto.ApiResponse;
@@ -40,7 +41,7 @@ public class AdminController {
     @PatchMapping("/sellers/{shopId}/approve")
     public ResponseEntity<ApiResponse<ShopDto>> approveSeller(
             @AuthenticationPrincipal UserPrincipal principal,
-            @PathVariable Long shopId) {
+            @PathVariable UUID shopId) {
         ShopDto approved = adminService.approveSeller(principal.getId(), principal.getUsername(), shopId);
         return ResponseEntity.ok(ApiResponse.success("Seller approved successfully", approved));
     }
@@ -48,7 +49,7 @@ public class AdminController {
     @PatchMapping("/sellers/{shopId}/reject")
     public ResponseEntity<ApiResponse<ShopDto>> rejectSeller(
             @AuthenticationPrincipal UserPrincipal principal,
-            @PathVariable Long shopId,
+            @PathVariable UUID shopId,
             @RequestParam(defaultValue = "Documentation or shop address could not be verified") String reason) {
         ShopDto rejected = adminService.rejectSeller(principal.getId(), principal.getUsername(), shopId, reason);
         return ResponseEntity.ok(ApiResponse.success("Seller rejected", rejected));

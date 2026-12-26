@@ -1,5 +1,6 @@
 package com.apnadda.common.dto;
 
+import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -14,10 +15,10 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 @Builder
 public class ProductOfferDto {
-    private Long listingId;
-    private Long variantId;
+    private UUID listingId;
+    private UUID variantId;
     private String variantLabel;
-    private Long shopId;
+    private UUID shopId;
     private String shopName;
     private String shopLocality;
     private String shopCity;

@@ -15,6 +15,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.UUID;
 
 @Slf4j
 @Component
@@ -31,7 +32,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             String jwt = parseJwt(request);
             if (jwt != null && jwtUtils.validateToken(jwt)) {
                 String username = jwtUtils.getUsernameFromToken(jwt);
-                Long userId = jwtUtils.getUserIdFromToken(jwt);
+                UUID userId = jwtUtils.getUserIdFromToken(jwt);
                 Role role = jwtUtils.getRoleFromToken(jwt);
 
                 UserPrincipal principal = new UserPrincipal(userId, username, "", role, true);

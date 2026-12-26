@@ -6,7 +6,7 @@ interface AuthContextType {
   user: User | null;
   token: string | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<User>;
   register: (data: { email: string; password: string; fullName: string; phone?: string; role?: string }) => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
@@ -31,6 +31,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(u);
     } catch {
       localStorage.removeItem('apnadda_token');
+      localStorage.removeItem('apnadda_refresh_token');
       setUser(null);
       setToken(null);
     } finally {
@@ -40,24 +41,42 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     refreshUser();
+    const handleUnauthorized = () => {
+      setToken(null);
+      setUser(null);
+    };
+    window.addEventListener('apnadda:unauthorized', handleUnauthorized);
+    return () => window.removeEventListener('apnadda:unauthorized', handleUnauthorized);
   }, []);
 
-  const login = async (email: string, password: string) => {
+  const login = async (email: string, password: string): Promise<User> => {
     const res = await api.auth.login({ email, password });
     localStorage.setItem('apnadda_token', res.token);
+    if (res.refreshToken) {
+      localStorage.setItem('apnadda_refresh_token', res.refreshToken);
+    }
     setToken(res.token);
     setUser(res.user);
+    return res.user;
   };
 
   const register = async (data: { email: string; password: string; fullName: string; phone?: string; role?: string }) => {
     const res = await api.auth.register(data);
     localStorage.setItem('apnadda_token', res.token);
+    if (res.refreshToken) {
+      localStorage.setItem('apnadda_refresh_token', res.refreshToken);
+    }
     setToken(res.token);
     setUser(res.user);
   };
 
   const logout = () => {
+    const refreshToken = localStorage.getItem('apnadda_refresh_token');
+    if (refreshToken) {
+      api.auth.logout(refreshToken).catch(() => {});
+    }
     localStorage.removeItem('apnadda_token');
+    localStorage.removeItem('apnadda_refresh_token');
     setToken(null);
     setUser(null);
   };

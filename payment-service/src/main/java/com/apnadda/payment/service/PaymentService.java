@@ -3,6 +3,7 @@ package com.apnadda.payment.service;
 import com.apnadda.common.dto.PaymentDto;
 import com.apnadda.common.enums.PaymentMethod;
 import com.apnadda.common.enums.PaymentStatus;
+import com.apnadda.common.exception.BadRequestException;
 import com.apnadda.common.exception.ResourceNotFoundException;
 import com.apnadda.payment.entity.PaymentTransaction;
 import com.apnadda.payment.repository.PaymentTransactionRepository;
@@ -14,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 @Slf4j
@@ -27,7 +29,18 @@ public class PaymentService {
     private boolean simulatedMode;
 
     @Transactional
-    public PaymentDto initiatePayment(Long orderId, BigDecimal amount, PaymentMethod method) {
+    public PaymentDto initiatePayment(UUID orderId, BigDecimal amount, PaymentMethod method) {
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new BadRequestException("Payment amount must be greater than zero.");
+        }
+
+        List<PaymentTransaction> existing = paymentRepository.findByOrderId(orderId);
+        for (PaymentTransaction t : existing) {
+            if (t.getStatus() == PaymentStatus.COMPLETED || t.getStatus() == PaymentStatus.PENDING) {
+                return mapToDto(t);
+            }
+        }
+
         String payload = (method == PaymentMethod.CASH_ON_DELIVERY)
                 ? "{\"type\": \"COD\", \"note\": \"Payment to be collected on delivery\"}"
                 : "{\"type\": \"SIMULATED_ONLINE\", \"provider\": \"locaLift SimGateway\"}";
@@ -48,8 +61,15 @@ public class PaymentService {
 
     @Transactional
     public PaymentDto simulateConfirm(String transactionReference, boolean succeed) {
+        if (!simulatedMode) {
+            throw new BadRequestException("Simulated payment confirmation is disabled in this environment.");
+        }
         PaymentTransaction tx = paymentRepository.findByTransactionReference(transactionReference)
                 .orElseThrow(() -> new ResourceNotFoundException("Transaction not found: " + transactionReference));
+
+        if (tx.getStatus() == PaymentStatus.COMPLETED || tx.getStatus() == PaymentStatus.FAILED) {
+            throw new BadRequestException("Transaction is already finalized with status: " + tx.getStatus());
+        }
 
         tx.setStatus(succeed ? PaymentStatus.COMPLETED : PaymentStatus.FAILED);
         tx.setResponsePayload("{\"simulatedStatus\": \"" + tx.getStatus() + "\", \"timestamp\": \"" + LocalDateTime.now() + "\"}");
@@ -59,7 +79,7 @@ public class PaymentService {
         return mapToDto(saved);
     }
 
-    public PaymentDto getPaymentForOrder(Long orderId) {
+    public PaymentDto getPaymentForOrder(UUID orderId) {
         PaymentTransaction tx = paymentRepository.findByOrderId(orderId).stream()
                 .findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("No payment found for order: " + orderId));

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ProductSearchHighlight } from '../types';
+import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { ShoppingBag, Check, Scale, MapPin } from 'lucide-react';
@@ -12,12 +13,17 @@ interface ProductCardProps {
 const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=300';
 
 export const ProductCard: React.FC<ProductCardProps> = ({ item }) => {
+  const { user } = useAuth();
   const { addToCart } = useCart();
   const { showToast } = useToast();
+  const navigate = useNavigate();
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState(false);
 
   const p = item.product;
+  const compareUrl = item.bestPriceVariantId
+    ? `/compare/${p.id}?variantId=${item.bestPriceVariantId}`
+    : `/compare/${p.id}`;
   const count = item.eligibleOffersCount || 0;
   const discount = item.bestDiscountPercentage ? Math.round(item.bestDiscountPercentage) : 0;
   const hasMrpDiscount = item.bestOfferMrp && item.lowestPrice && item.bestOfferMrp > item.lowestPrice;
@@ -25,6 +31,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({ item }) => {
   const handleQuickAdd = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    if (!user) {
+      showToast('Please sign in to add items to your cart', 'error');
+      navigate('/login');
+      return;
+    }
     if (!item.bestPriceListingId || adding) return;
     setAdding(true);
     try {
@@ -41,7 +52,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ item }) => {
   return (
     <div className="card product-card">
       <Link
-        to={`/compare/${p.id}`}
+        to={compareUrl}
         style={{
           position: 'relative',
           height: '165px',
@@ -100,7 +111,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ item }) => {
         )}
       </Link>
 
-      <Link to={`/compare/${p.id}`} style={{ textDecoration: 'none', display: 'block' }}>
+      <Link to={compareUrl} style={{ textDecoration: 'none', display: 'block' }}>
         <div
           style={{
             fontSize: '0.72rem',

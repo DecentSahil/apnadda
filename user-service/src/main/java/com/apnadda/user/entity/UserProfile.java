@@ -1,5 +1,6 @@
 package com.apnadda.user.entity;
 
+import java.util.UUID;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -16,7 +17,7 @@ import java.time.LocalDateTime;
 public class UserProfile {
 
     @Id
-    private Long userId;
+    private UUID userId;
 
     private String fullName;
     private String phone;

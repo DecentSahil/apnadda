@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useNavigate, Link } from 'react-router-dom';
 import { api } from '../services/api';
 import { Shop, FulfillmentGroup, CanonicalProduct } from '../types';
+import { lookupPincode } from '../utils/locationData';
 import {
   Store,
   Clock,
@@ -66,17 +67,17 @@ export const SellerDashboardPage: React.FC = () => {
   // Inventory filters & inline stock editing
   const [listingQuery, setListingQuery] = useState('');
   const [stockFilter, setStockFilter] = useState<'ALL' | 'IN_STOCK' | 'LOW_STOCK' | 'OUT_OF_STOCK'>('ALL');
-  const [editingStockId, setEditingStockId] = useState<number | null>(null);
+  const [editingStockId, setEditingStockId] = useState<string | null>(null);
   const [editingStockVal, setEditingStockVal] = useState<number>(0);
-  const [updatingStockId, setUpdatingStockId] = useState<number | null>(null);
+  const [updatingStockId, setUpdatingStockId] = useState<string | null>(null);
 
   // Orders filter
   const [orderFilter, setOrderFilter] = useState<'ALL' | 'NEEDS_ACTION' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED'>('ALL');
 
   // Add listing modal state
   const [showAddListing, setShowAddListing] = useState(false);
-  const [selectedCanonicalId, setSelectedCanonicalId] = useState<number | null>(null);
-  const [selectedVariantId, setSelectedVariantId] = useState<number | null>(null);
+  const [selectedCanonicalId, setSelectedCanonicalId] = useState<string | null>(null);
+  const [selectedVariantId, setSelectedVariantId] = useState<string | null>(null);
   const [newMrp, setNewMrp] = useState<number>(100);
   const [newSellingPrice, setNewSellingPrice] = useState<number>(90);
   const [newStock, setNewStock] = useState<number>(25);
@@ -147,6 +148,9 @@ export const SellerDashboardPage: React.FC = () => {
     setSaving(true);
     setMsg(null);
     try {
+      const matchedHub = lookupPincode(postalCode);
+      const effectiveLat = matchedHub ? matchedHub.latitude : latitude;
+      const effectiveLng = matchedHub ? matchedHub.longitude : longitude;
       const updated = await api.seller.saveMyShop({
         shopName,
         description,
@@ -157,8 +161,8 @@ export const SellerDashboardPage: React.FC = () => {
         city,
         state: stateName || 'Delhi',
         postalCode,
-        latitude,
-        longitude,
+        latitude: effectiveLat,
+        longitude: effectiveLng,
         deliveryRadiusKm,
         minOrderAmount: minOrder,
         baseDeliveryFee,
@@ -234,12 +238,12 @@ export const SellerDashboardPage: React.FC = () => {
     }
   };
 
-  const handleStartStockEdit = (listingId: number, currentStock: number) => {
+  const handleStartStockEdit = (listingId: string, currentStock: number) => {
     setEditingStockId(listingId);
     setEditingStockVal(currentStock);
   };
 
-  const handleSaveStock = async (listingId: number) => {
+  const handleSaveStock = async (listingId: string) => {
     if (!shop || editingStockVal < 0 || isNaN(editingStockVal)) return;
     setUpdatingStockId(listingId);
     try {
@@ -255,7 +259,7 @@ export const SellerDashboardPage: React.FC = () => {
     }
   };
 
-  const handleOrderStatusUpdate = async (groupId: number, newStatus: string) => {
+  const handleOrderStatusUpdate = async (groupId: string, newStatus: string) => {
     if (!shop) return;
     try {
       await api.seller.updateFulfillmentStatus(groupId, newStatus, shop.id);
@@ -815,7 +819,7 @@ export const SellerDashboardPage: React.FC = () => {
                       className="form-control"
                       value={selectedCanonicalId || ''}
                       onChange={e => {
-                        const nextId = Number(e.target.value);
+                        const nextId = e.target.value;
                         setSelectedCanonicalId(nextId);
                         const match = canonicalProducts.find(cp => cp.id === nextId);
                         setSelectedVariantId(match?.variants?.[0]?.id || null);
@@ -858,7 +862,7 @@ export const SellerDashboardPage: React.FC = () => {
                       <select
                         className="form-control"
                         value={selectedVariantId || ''}
-                        onChange={e => setSelectedVariantId(Number(e.target.value))}
+                        onChange={e => setSelectedVariantId(e.target.value)}
                         required
                       >
                         {selectedProduct.variants.map(v => (
@@ -1189,7 +1193,7 @@ export const SellerDashboardPage: React.FC = () => {
                       )}
                       {group.status === 'PROCESSING' && (
                         <button onClick={() => handleOrderStatusUpdate(group.id, 'SHIPPED')} className="btn btn-primary btn-sm">
-                          <Truck size={14} /> Dispatch for Delivery
+                          <Truck size={14} /> {group.fulfillmentType === 'PICKUP' ? 'Ready for Pickup' : 'Dispatch for Delivery'}
                         </button>
                       )}
                       {group.status === 'SHIPPED' && (

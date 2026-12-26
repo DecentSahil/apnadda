@@ -1,5 +1,6 @@
 package com.apnadda.seller.controller;
 
+import java.util.UUID;
 import com.apnadda.common.dto.ApiResponse;
 import com.apnadda.common.dto.ShopDto;
 import com.apnadda.common.enums.SellerStatus;
@@ -43,7 +44,7 @@ public class SellerController {
     }
 
     @GetMapping("/shops/{id}")
-    public ResponseEntity<ApiResponse<ShopDto>> getShopById(@PathVariable Long id,
+    public ResponseEntity<ApiResponse<ShopDto>> getShopById(@PathVariable UUID id,
                                                             @RequestParam(required = false) Double lat,
                                                             @RequestParam(required = false) Double lng) {
         ShopDto shop = sellerService.getShopById(id, lat, lng);
@@ -75,14 +76,14 @@ public class SellerController {
 
     @PatchMapping("/admin/{id}/approve")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ApiResponse<ShopDto>> approveShop(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<ShopDto>> approveShop(@PathVariable UUID id) {
         ShopDto approved = sellerService.adminApproveShop(id);
         return ResponseEntity.ok(ApiResponse.success("Shop approved and activated", approved));
     }
 
     @PatchMapping("/admin/{id}/reject")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ApiResponse<ShopDto>> rejectShop(@PathVariable Long id,
+    public ResponseEntity<ApiResponse<ShopDto>> rejectShop(@PathVariable UUID id,
                                                            @RequestParam(defaultValue = "Documentation incomplete or invalid") String reason) {
         ShopDto rejected = sellerService.adminRejectShop(id, reason);
         return ResponseEntity.ok(ApiResponse.success("Shop rejected", rejected));
@@ -90,7 +91,7 @@ public class SellerController {
 
     @PatchMapping("/admin/{id}/status")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ApiResponse<ShopDto>> updateStatus(@PathVariable Long id,
+    public ResponseEntity<ApiResponse<ShopDto>> updateStatus(@PathVariable UUID id,
                                                              @RequestParam SellerStatus status) {
         ShopDto updated = sellerService.adminUpdateStatus(id, status);
         return ResponseEntity.ok(ApiResponse.success("Shop status updated", updated));

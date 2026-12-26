@@ -1,5 +1,6 @@
 package com.apnadda.discovery.controller;
 
+import java.util.UUID;
 import com.apnadda.common.dto.ApiResponse;
 import com.apnadda.common.dto.PriceComparisonResultDto;
 import com.apnadda.common.dto.ProductSearchHighlightDto;
@@ -22,8 +23,8 @@ public class DiscoveryController {
 
     @GetMapping("/compare/{canonicalProductId}")
     public ResponseEntity<ApiResponse<PriceComparisonResultDto>> compareProduct(
-            @PathVariable Long canonicalProductId,
-            @RequestParam(required = false) Long variantId,
+            @PathVariable UUID canonicalProductId,
+            @RequestParam(required = false) UUID variantId,
             @RequestParam(required = false) Double lat,
             @RequestParam(required = false) Double lng,
             @RequestParam(required = false) String postalCode,

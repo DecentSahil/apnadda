@@ -1,5 +1,6 @@
 package com.apnadda.seller.repository;
 
+import java.util.UUID;
 import com.apnadda.common.enums.SellerStatus;
 import com.apnadda.seller.entity.Shop;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -11,8 +12,8 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface ShopRepository extends JpaRepository<Shop, Long> {
-    Optional<Shop> findBySellerUserId(Long sellerUserId);
+public interface ShopRepository extends JpaRepository<Shop, UUID> {
+    Optional<Shop> findBySellerUserId(UUID sellerUserId);
     List<Shop> findByStatus(SellerStatus status);
     List<Shop> findByStatusIn(List<SellerStatus> statuses);
 

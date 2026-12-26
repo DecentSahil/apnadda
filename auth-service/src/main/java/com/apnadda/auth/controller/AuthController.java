@@ -2,6 +2,7 @@ package com.apnadda.auth.controller;
 
 import com.apnadda.auth.dto.AuthResponse;
 import com.apnadda.auth.dto.LoginRequest;
+import com.apnadda.auth.dto.RefreshTokenRequest;
 import com.apnadda.auth.dto.RegisterRequest;
 import com.apnadda.auth.service.AuthService;
 import com.apnadda.common.dto.ApiResponse;
@@ -32,6 +33,18 @@ public class AuthController {
     public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest request) {
         AuthResponse response = authService.login(request);
         return ResponseEntity.ok(ApiResponse.success("Login successful", response));
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<ApiResponse<AuthResponse>> refresh(@Valid @RequestBody RefreshTokenRequest request) {
+        AuthResponse response = authService.refresh(request.getRefreshToken());
+        return ResponseEntity.ok(ApiResponse.success("Token refreshed", response));
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<ApiResponse<Void>> logout(@RequestBody(required = false) RefreshTokenRequest request) {
+        authService.logout(request != null ? request.getRefreshToken() : null);
+        return ResponseEntity.ok(ApiResponse.success("Logged out successfully", null));
     }
 
     @GetMapping("/me")

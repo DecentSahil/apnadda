@@ -1,5 +1,6 @@
 package com.apnadda.order.entity;
 
+import java.util.UUID;
 import com.apnadda.common.enums.FulfillmentType;
 import com.apnadda.common.enums.OrderStatus;
 import jakarta.persistence.*;
@@ -27,15 +28,16 @@ import java.util.List;
 public class FulfillmentGroup {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(nullable = false, updatable = false)
+    private UUID id;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "order_id", nullable = false)
     private Order order;
 
     @Column(name = "shop_id", nullable = false)
-    private Long shopId;
+    private UUID shopId;
 
     @Column(name = "shop_name", nullable = false)
     private String shopName;
